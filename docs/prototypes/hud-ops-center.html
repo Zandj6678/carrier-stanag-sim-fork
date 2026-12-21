@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVN-73 · Carrier Air Wing Ops Center — Concept</title>
+<style>
+  :root {
+    --bg: #05080c;
+    --bg-grid: #0a1017;
+    --panel: #0b1118;
+    --panel-2: #0e151e;
+    --line: #1c2835;
+    --line-2: #273748;
+    --ink: #d7e2ec;
+    --ink-2: #93a4b4;
+    --ink-3: #61727f;
+    --hud: #8bff7a;
+    --hud-dim: rgba(139,255,122,.62);
+    --hud-faint: rgba(139,255,122,.22);
+    --amber: #ffb020;
+    --amber-dim: rgba(255,176,32,.18);
+    --red: #ff5d5d;
+    --red-dim: rgba(255,93,93,.16);
+    --blue: #4da3ff;
+    --cyan: #38d6d6;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px),
+      var(--bg);
+    background-size: 48px 48px, 48px 48px, auto;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  a { color: var(--blue); }
+
+  /* --------------------------------------------------------------- chrome */
+  .classbar {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #0c1218;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-3);
+    font: 9px/1 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+  .classbar .red { color: var(--red); font-weight: 700; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 52px;
+    padding: 0 18px;
+    background: rgba(7, 11, 16, .96);
+    border-bottom: 1px solid var(--line-2);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  .brand .hull {
+    color: var(--hud);
+    font: 700 18px/1 var(--mono);
+    letter-spacing: .04em;
+    text-shadow: 0 0 14px rgba(139,255,122,.35);
+  }
+  .brand .wing {
+    color: var(--ink-2);
+    font: 10px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: 8px;
+  }
+  .chip {
+    padding: 4px 8px;
+    border: 1px solid var(--line-2);
+    border-radius: 2px;
+    background: #0b1118;
+    color: var(--ink-2);
+    font: 10px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .chip.good { color: var(--hud); border-color: rgba(139,255,122,.35); }
+  .chip.warn { color: var(--amber); border-color: rgba(255,176,32,.4); background: var(--amber-dim); }
+  .chip.crit { color: var(--red); border-color: rgba(255,93,93,.42); background: var(--red-dim); }
+  .clock {
+    margin-left: auto;
+    font: 700 14px/1 var(--mono);
+    color: var(--ink);
+    letter-spacing: .06em;
+    font-variant-numeric: tabular-nums;
+  }
+  .live {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 700 9px/1 var(--mono); letter-spacing: .18em; color: var(--red);
+  }
+  .live i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--red);
+    box-shadow: 0 0 8px var(--red); animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+
+  .tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 18px;
+    background: #080d13;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .tabs button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ink-3);
+    padding: 12px 18px 10px;
+    font: 700 11px/1 var(--mono);
+    letter-spacing: .14em;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .tabs button:hover { color: var(--ink-2); }
+  .tabs button.active { color: var(--hud); border-bottom-color: var(--hud); }
+  .tabs .spacer { flex: 1; }
+  .tabs .meta {
+    align-self: center;
+    font: 10px/1 var(--mono);
+    color: var(--ink-3);
+    padding-left: 16px;
+    white-space: nowrap;
+  }
+
+  main { padding: 12px 18px 20px; max-width: 1720px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* --------------------------------------------------------------- panels */
+  .panel {
+    position: relative;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    min-width: 0;
+  }
+  .panel::before, .panel::after {
+    content: "";
+    position: absolute;
+    width: 7px; height: 7px;
+    border-color: var(--line-2);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .panel::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; border-color: var(--hud-dim); }
+  .panel::after { right: -1px; top: -1px; border-width: 1px 1px 0 0; border-color: var(--line-2); }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px 8px;
+    border-bottom: 1px solid var(--line);
+    font: 700 10px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .panel-head .sub { color: var(--ink-3); letter-spacing: .08em; font-weight: 400; }
+  .panel-head .live-tag { color: var(--hud); }
+  .panel-body { padding: 11px; }
+
+  /* --------------------------------------------------------------- live */
+  .live-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr) 344px;
+    grid-template-rows: auto auto auto;
+    gap: 10px;
+  }
+  .hud-panel { grid-column: 1 / span 2; grid-row: 1; }
+  .hud-canvas-wrap { position: relative; background: #02060a; }
+  #hud { display: block; width: 100%; height: 462px; }
+  .hud-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 11px;
+    border-top: 1px solid var(--line);
+    font: 10px/1 var(--mono);
+    color: var(--ink-3);
+    flex-wrap: wrap;
+  }
+  .hud-strip b { color: var(--hud); font-weight: 600; }
+  .hud-strip .sep { color: var(--line-2); }
+
+  .tactical { grid-column: 1; grid-row: 2; }
+  #tactical { display: block; width: 100%; height: 286px; background: #02060a; }
+  .marshal-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border-top: 1px solid var(--line);
+  }
+  .marshal-list div {
+    background: var(--panel);
+    padding: 6px 8px;
+    font: 10px/1.35 var(--mono);
+    color: var(--ink-3);
+  }
+  .marshal-list b { display: block; color: var(--ink-2); font-weight: 600; }
+  .marshal-list .alt { color: var(--hud); }
+
+  .mission-mini { grid-column: 2; grid-row: 2; }
+  .rail { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 10px; }
+
+  .event-strip { grid-column: 1 / -1; grid-row: 3; }
+  .event-feed {
+    display: grid;
+    grid-template-columns: 78px 78px 1fr 70px;
+    gap: 0;
+    max-height: 178px;
+    overflow: auto;
+    font: 11px/1.45 var(--mono);
+  }
+  .event-feed .row {
+    display: contents;
+  }
+  .event-feed .cell {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(28,40,53,.7);
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .event-feed .cell.time { color: var(--ink-3); }
+  .event-feed .cell.src { color: var(--blue); letter-spacing: .06em; }
+  .event-feed .cell.type { color: var(--ink); }
+  .event-feed .cell.sev { text-align: right; font-weight: 700; }
+  .sev-info { color: var(--ink-3) !important; }
+  .sev-caution { color: var(--amber) !important; }
+  .sev-warning { color: var(--amber) !important; }
+  .sev-critical { color: var(--red) !important; }
+  .sev-good { color: var(--hud) !important; }
+
+  /* --------------------------------------------------------------- forms */
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font: 11px/1.4 var(--mono); }
+  .kv dt { color: var(--ink-3); }
+  .kv dd { margin: 0; color: var(--ink); text-align: right; }
+  .kv dd.good { color: var(--hud); }
+  .kv dd.warn { color: var(--amber); }
+  .kv dd.crit { color: var(--red); }
+
+  .target-title {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 10px 11px 8px; border-bottom: 1px solid var(--line);
+  }
+  .target-title .cs { font: 700 20px/1 var(--mono); color: var(--hud); letter-spacing: .04em; }
+  .target-title .type { font: 10px/1 var(--mono); color: var(--ink-3); letter-spacing: .08em; }
+  .target-body { padding: 10px 11px; display: grid; gap: 9px; }
+  .flag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 7px; border: 1px solid rgba(139,255,122,.4);
+    color: var(--hud); background: rgba(139,255,122,.07);
+    font: 700 9px/1 var(--mono); letter-spacing: .12em;
+  }
+
+  .lso-calls { display: flex; flex-direction: column; gap: 1px; background: var(--line); }
+  .lso-call {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 9px; background: var(--panel); font: 11px/1 var(--mono);
+  }
+  .lso-call b { color: var(--hud); font-weight: 600; letter-spacing: .04em; }
+  .lso-call span { color: var(--ink-3); font-size: 10px; }
+  .lso-call.amber b { color: var(--amber); }
+  .grade-box {
+    margin: 9px 11px 11px; padding: 9px 10px;
+    border: 1px solid rgba(139,255,122,.35);
+    background: rgba(139,255,122,.06);
+    font: 11px/1.4 var(--mono); color: var(--ink-2);
+  }
+  .grade-box b { color: var(--hud); }
+
+  .mini-list { display: flex; flex-direction: column; gap: 0; }
+  .mini-row {
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 8px; padding: 6px 0;
+    border-bottom: 1px solid rgba(28,40,53,.7);
+    font: 11px/1.35 var(--mono);
+  }
+  .mini-row:last-child { border-bottom: 0; }
+  .mini-row .name { color: var(--ink); }
+  .mini-row .meta { color: var(--ink-3); font-size: 10px; }
+  .st { font: 700 9px/1 var(--mono); letter-spacing: .08em; padding: 3px 5px; border: 1px solid var(--line-2); color: var(--ink-3); }
+  .st.good { color: var(--hud); border-color: rgba(139,255,122,.32); }
+  .st.warn { color: var(--amber); border-color: rgba(255,176,32,.34); }
+  .st.crit { color: var(--red); border-color: rgba(255,93,93,.34); }
+  .st.blue { color: var(--blue); border-color: rgba(77,163,255,.34); }
+
+  .spark { display: block; width: 100%; height: 34px; }
+
+  /* --------------------------------------------------------------- tables */
+  .table-wrap { overflow: auto; max-height: 360px; }
+  table.data {
+    width: 100%; border-collapse: collapse;
+    font: 11px/1.35 var(--mono); font-variant-numeric: tabular-nums;
+  }
+  table.data th, table.data td {
+    padding: 6px 8px; text-align: left; white-space: nowrap;
+    border-bottom: 1px solid rgba(28,40,53,.8);
+  }
+  table.data th {
+    position: sticky; top: 0; z-index: 1;
+    background: #0d141c; color: var(--ink-3);
+    font: 700 9px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  }
+  table.data tr:hover td { background: rgba(77,163,255,.05); }
+  table.data td.num { text-align: right; }
+  .bar-cell { display: flex; align-items: center; gap: 7px; }
+  .bar { height: 4px; background: var(--line-2); flex: 1; min-width: 40px; }
+  .bar i { display: block; height: 100%; background: var(--hud); }
+  .bar.amber i { background: var(--amber); }
+  .bar.red i { background: var(--red); }
+
+  /* --------------------------------------------------------------- views */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .kpi {
+    background: linear-gradient(180deg, #0e151e, #0a1017);
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .kpi .label { font: 700 9px/1 var(--mono); letter-spacing: .13em; color: var(--ink-3); text-transform: uppercase; }
+  .kpi .value { margin-top: 7px; font: 700 27px/1 var(--mono); color: var(--ink); letter-spacing: -.02em; }
+  .kpi .value small { font-size: 12px; color: var(--ink-3); letter-spacing: 0; }
+  .kpi .foot { margin-top: 6px; font: 10px/1.3 var(--mono); color: var(--ink-3); display: flex; justify-content: space-between; gap: 6px; }
+  .kpi .foot .up { color: var(--hud); }
+  .kpi .foot .down { color: var(--red); }
+  .kpi canvas { margin-top: 6px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .view-title { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 0 10px; }
+  .view-title h1 { font: 700 15px/1 var(--mono); letter-spacing: .1em; color: var(--ink); text-transform: uppercase; }
+  .view-title .hint { font: 10px/1 var(--mono); color: var(--ink-3); letter-spacing: .08em; }
+
+  .canvas-box { padding: 6px 8px 2px; }
+  .canvas-box canvas { display: block; width: 100%; height: 230px; }
+  .canvas-box.tall canvas { height: 268px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 10px 9px; font: 10px/1 var(--mono); color: var(--ink-3); }
+  .legend i { display: inline-block; width: 8px; height: 2px; margin-right: 5px; vertical-align: middle; }
+  .legend .sq { width: 7px; height: 7px; }
+
+  .gantt { padding: 8px 10px 10px; }
+  .gantt-head, .gantt-row {
+    display: grid;
+    grid-template-columns: 150px repeat(13, minmax(24px, 1fr));
+    align-items: center;
+    min-height: 28px;
+    border-bottom: 1px solid rgba(28,40,53,.7);
+  }
+  .gantt-head { border-bottom-color: var(--line-2); color: var(--ink-3); font: 9px/1 var(--mono); }
+  .gantt-head span { padding-left: 4px; }
+  .gantt-row .name { font: 11px/1.2 var(--mono); color: var(--ink-2); padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gantt-track { position: relative; height: 28px; grid-column: span 13; }
+  .gantt-track::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(7.6923% - 1px), rgba(28,40,53,.6) calc(7.6923% - 1px), rgba(28,40,53,.6) 7.6923%);
+  }
+  .gantt-bar {
+    position: absolute; top: 7px; height: 14px;
+    background: rgba(77,163,255,.18); border-left: 2px solid var(--blue);
+    color: #cfe4ff; font: 9px/14px var(--mono); padding: 0 5px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .gantt-bar.launched { background: rgba(139,255,122,.13); border-left-color: var(--hud); color: #d9ffd2; }
+  .gantt-bar.recovering { background: rgba(255,176,32,.14); border-left-color: var(--amber); color: #ffe3ad; }
+  .gantt-bar.maintenance { background: rgba(255,93,93,.14); border-left-color: var(--red); color: #ffd2d2; }
+
+  .heatmap { display: grid; grid-template-columns: 52px repeat(7, 1fr); gap: 3px; padding: 4px 10px 10px; }
+  .heatmap .hl { font: 9px/1 var(--mono); color: var(--ink-3); align-self: center; }
+  .heatmap .cell {
+    height: 22px; border: 1px solid rgba(28,40,53,.9);
+    display: grid; place-items: center;
+    font: 9px/1 var(--mono); color: rgba(255,255,255,.55);
+  }
+  .heat-100 { background: rgba(139,255,122,.26); }
+  .heat-80 { background: rgba(139,255,122,.13); }
+  .heat-60 { background: rgba(255,176,32,.16); }
+  .heat-40 { background: rgba(255,93,93,.2); }
+
+  .pipeline-flow {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    padding: 12px 11px;
+  }
+  .stage {
+    border: 1px solid var(--line-2);
+    background: rgba(77,163,255,.04);
+    padding: 9px 8px;
+    min-height: 92px;
+    position: relative;
+  }
+  .stage::after {
+    content: "›"; position: absolute; right: -8px; top: 50%;
+    transform: translateY(-50%); color: var(--hud-dim); font: 700 18px/1 var(--mono);
+  }
+  .stage:last-child::after { content: ""; }
+  .stage .name { font: 700 9px/1 var(--mono); letter-spacing: .12em; color: var(--ink-2); text-transform: uppercase; }
+  .stage .n { margin-top: 7px; font: 700 19px/1 var(--mono); color: var(--hud); }
+  .stage .u { font: 9px/1 var(--mono); color: var(--ink-3); margin-top: 3px; }
+  .stage .s { margin-top: 7px; font: 9px/1.3 var(--mono); color: var(--ink-3); }
+  .rule-row {
+    display: grid; grid-template-columns: 1fr 68px 70px 78px auto;
+    gap: 8px; align-items: center;
+    padding: 7px 9px; border-bottom: 1px solid rgba(28,40,53,.7);
+    font: 10px/1.3 var(--mono);
+  }
+  .rule-row:last-child { border-bottom: 0; }
+  .rule-row .code { color: var(--ink); }
+  .rule-row .ver { color: var(--ink-3); }
+  .toggle {
+    width: 30px; height: 16px; border: 1px solid rgba(139,255,122,.5);
+    background: rgba(139,255,122,.18); position: relative; cursor: pointer;
+  }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 10px; height: 10px; background: var(--hud); }
+  .toggle.off { border-color: var(--line-2); background: transparent; }
+  .toggle.off::after { right: 16px; background: var(--ink-3); }
+
+  .btn {
+    appearance: none; border: 1px solid var(--line-2); background: #0c131a;
+    color: var(--ink-2); padding: 6px 10px; cursor: pointer;
+    font: 700 9px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  }
+  .btn:hover { border-color: var(--hud-dim); color: var(--hud); }
+  .btn.primary { border-color: rgba(139,255,122,.4); color: var(--hud); background: rgba(139,255,122,.07); }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 11px; border-top: 1px solid var(--line); }
+
+  pre.code {
+    margin: 0; padding: 10px 11px; overflow: auto;
+    background: #070c11; border-top: 1px solid var(--line);
+    font: 10px/1.5 var(--mono); color: #b9cbd9;
+    max-height: 260px;
+  }
+  .event-inspector { display: grid; grid-template-columns: 1.35fr 1fr; }
+  .event-inspector .table-wrap { max-height: 300px; }
+  .event-inspector pre.code { border-top: 0; border-left: 1px solid var(--line); }
+
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 100;
+    background: #0e151e; border: 1px solid var(--hud-dim); color: var(--hud);
+    padding: 9px 13px; font: 11px/1 var(--mono); letter-spacing: .06em;
+    opacity: 0; transform: translateY(8px); transition: .18s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  footer {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px 20px; color: var(--ink-3);
+    font: 9px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  }
+
+  @media (max-width: 1280px) {
+    .live-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+    .rail { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .event-strip { grid-row: 4; }
+    .mission-mini { grid-column: 2; }
+    .kpi-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @media (max-width: 860px) {
+    .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 10px; }
+    .clock { margin-left: 0; }
+    main { padding: 10px 12px 16px; }
+    .live-grid { grid-template-columns: 1fr; }
+    .hud-panel, .tactical, .mission-mini, .rail, .event-strip { grid-column: 1; grid-row: auto; }
+    .rail { grid-template-columns: 1fr; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    #hud { height: 340px; }
+    .pipeline-flow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .stage::after { content: ""; }
+    .event-inspector { grid-template-columns: 1fr; }
+    .event-feed { grid-template-columns: 64px 66px 1fr 58px; }
+    .gantt-head, .gantt-row { grid-template-columns: 110px repeat(13, minmax(16px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="classbar">
+  <span class="red">UNCLASSIFIED // DEMO</span>
+  <span>PUBLIC-SOURCE SYNTHESIS</span>
+  <span>CONCEPT MOCKUP · MOCK DATA</span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="hull">CVN-73</span>
+    <span class="wing">CARRIER AIR WING · OPS CENTER</span>
+  </div>
+  <div class="status-strip">
+    <span class="chip good" id="caseChip">CASE I</span>
+    <span class="chip warn" id="deckChip">DECK BUSY</span>
+    <span class="chip">WOD 27 KT / 091</span>
+    <span class="chip">BRC 090</span>
+    <span class="chip">SEA 3</span>
+    <span class="chip good">LSO PADDLES</span>
+  </div>
+  <div class="clock" id="clock">08:12:31Z</div>
+  <span class="live"><i></i>LIVE</span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Operations views">
+  <button role="tab" data-view="live" class="active" aria-selected="true">LIVE OPS</button>
+  <button role="tab" data-view="squadron" aria-selected="false">SQUADRON</button>
+  <button role="tab" data-view="analytics" aria-selected="false">ANALYTICS</button>
+  <button role="tab" data-view="pipeline" aria-selected="false">PIPELINE</button>
+  <span class="spacer"></span>
+  <span class="meta">EVENT RATE 42/s · P95 38 ms · NO BACKLOG</span>
+</nav>
+
+<main>
+  <!-- ============================================================ LIVE OPS -->
+  <section class="view active" id="view-live" role="tabpanel">
+    <div class="live-grid">
+      <section class="panel hud-panel">
+        <div class="panel-head">
+          <span>HUD / FINAL APPROACH <span class="sub">MODE III · ACLS LOCKED</span></span>
+          <span class="sub">VIPER 11 · F/A-18E · PASS 2041-03</span>
+        </div>
+        <div class="hud-canvas-wrap">
+          <canvas id="hud" aria-label="Head-up display symbology concept"></canvas>
+        </div>
+        <div class="hud-strip">
+          <span><b id="hudPhase">GROOVE</b></span><span class="sep">|</span>
+          <span>BALL <b id="hudBall">CENTER</b></span><span class="sep">|</span>
+          <span>GLIDE <b id="hudGlide">-0.2°</b></span><span class="sep">|</span>
+          <span>LINEUP <b id="hudLineup">+1.4 m</b></span><span class="sep">|</span>
+          <span>AoA <b id="hudAoa">8.1</b> ON-SPEED</span><span class="sep">|</span>
+          <span>SINK <b id="hudSink">712</b> FPM</span>
+        </div>
+      </section>
+
+      <section class="panel tactical">
+        <div class="panel-head">
+          <span>TACTICAL / CASE I</span><span class="sub">5 NM · BRC 090 · LEFT PATTERN</span>
+        </div>
+        <canvas id="tactical" aria-label="Top-down carrier pattern"></canvas>
+        <div class="marshal-list">
+          <div><b>MARSHAL 5K</b>VIPER 21 · 12 NM · <span class="alt">T-6:40</span></div>
+          <div><b>MARSHAL 7K</b>VIPER 31 · 18 NM · <span class="alt">T-9:10</span></div>
+          <div><b>TANKER</b>SHELL 01 · 10 NM · <span class="alt">ON STA</span></div>
+        </div>
+      </section>
+
+      <section class="panel mission-mini">
+        <div class="panel-head"><span>MISSION BOARD</span><span class="sub">CURRENT CYCLE</span></div>
+        <div class="panel-body">
+          <div class="mini-list" id="missionMini"></div>
+        </div>
+      </section>
+
+      <aside class="rail">
+        <section class="panel target-card">
+          <div class="target-title">
+            <div><div class="cs">VIPER 11</div><div class="type">F/A-18E · VFA-27 · STRIKE 2041</div></div>
+            <span class="flag">CLEARED</span>
+          </div>
+          <div class="target-body">
+            <dl class="kv">
+              <dt>PHASE / MODE</dt><dd id="tPhase">GROOVE · LANDING</dd>
+              <dt>FUEL</dt><dd>6.4K LB · JOKER 4.2</dd>
+              <dt>CONFIG</dt><dd>GEAR DN / FLAPS FULL</dd>
+              <dt>WIRE</dt><dd class="good">3-WIRE PREDICT</dd>
+              <dt>LSO GRADE</dt><dd class="good">OK / TREND</dd>
+              <dt>DIVERT</dt><dd>KSAN · 00:42</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span>LSO / PADDLES</span><span class="live-tag">● HOT MIC</span></div>
+          <div class="lso-calls" id="lsoCalls">
+            <div class="lso-call"><b>ROGER BALL</b><span>08:12:18</span></div>
+            <div class="lso-call amber"><b>POWER</b><span>08:12:22</span></div>
+            <div class="lso-call"><b>LINEUP RIGHT</b><span>08:12:26</span></div>
+            <div class="lso-call"><b>ON &amp; ON</b><span>08:12:29</span></div>
+          </div>
+          <div class="grade-box">
+            CURRENT PASS <b>OK 3-WIRE</b><br>
+            GLIDE -0.2° · LINEUP +1.4 m · AoA 8.1<br>
+            <span style="color:var(--ink-3)">AUTOGRADE v3.1 · RULE PACK READY</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span>PIPELINE HEALTH</span><span class="live-tag">● STREAMING</span></div>
+          <div class="panel-body">
+            <dl class="kv">
+              <dt>THROUGHPUT</dt><dd class="good">42 ev/s</dd>
+              <dt>P95 LATENCY</dt><dd>38 ms</dd>
+              <dt>BACKLOG</dt><dd class="good">0</dd>
+              <dt>RULE PACK</dt><dd>v3.1 · LOCKED</dd>
+              <dt>LAST AGGREGATE</dt><dd>3 s ago</dd>
+            </dl>
+            <canvas class="spark" id="sparkLive" aria-hidden="true"></canvas>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span>DECK / RECOVERY</span><span class="sub">PRI-FLY</span></div>
+          <div class="panel-body">
+            <dl class="kv">
+              <dt>FLIGHT DECK</dt><dd class="warn">BUSY · RECOVERING</dd>
+              <dt>WIRES</dt><dd>1-2 CLEAR · 3 SET</dd>
+              <dt>ELEVATORS</dt><dd class="warn">ELEV 2 MOVING</dd>
+              <dt>NEXT RECOVERY</dt><dd>08:14Z · VIPER 21</dd>
+              <dt>CATAPULTS</dt><dd>CAT 2 / 4 READY</dd>
+              <dt>BARRICADE</dt><dd class="good">STANDBY</dd>
+            </dl>
+          </div>
+        </section>
+      </aside>
+
+      <section class="panel event-strip">
+        <div class="panel-head"><span>EVENT STREAM</span><span class="sub">tail -f · normalized · enriched</span></div>
+        <div class="event-feed" id="eventFeed" aria-live="polite"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============================================================= SQUADRON -->
+  <section class="view" id="view-squadron" role="tabpanel">
+    <div class="view-title">
+      <h1>SQUADRON / MISSION GENERATION</h1>
+      <span class="hint">VFA-27 · 12 AIRCRAFT · 14 AIRCREW · CYCLE 08:00–20:00Z</span>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Mission Capable</div><div class="value">83<small>%</small></div><div class="foot"><span>10 / 12 aircraft</span><span class="up">+4% vs 7d</span></div><canvas class="spark" data-spark="mc"></canvas></div>
+      <div class="kpi"><div class="label">Sorties Today</div><div class="value">41<small>/48</small></div><div class="foot"><span>on-time 91%</span><span class="up">+2</span></div><canvas class="spark" data-spark="sorties"></canvas></div>
+      <div class="kpi"><div class="label">Turn Time</div><div class="value">78<small>min</small></div><div class="foot"><span>goal 90</span><span class="up">-7</span></div><canvas class="spark" data-spark="turn"></canvas></div>
+      <div class="kpi"><div class="label">Aircrew Ready</div><div class="value">92<small>%</small></div><div class="foot"><span>13 / 14</span><span class="down">1 DNS</span></div><canvas class="spark" data-spark="crew"></canvas></div>
+      <div class="kpi"><div class="label">Maintenance Backlog</div><div class="value">6<small>jobs</small></div><div class="foot"><span>2 high pri</span><span class="down">+1</span></div><canvas class="spark" data-spark="maint"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><span>MISSION GANTT</span><span class="sub">06:00–18:00Z · 6 TASKINGS</span></div>
+        <div class="gantt" id="gantt"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>READINESS HEATMAP</span><span class="sub">AIRCRAFT × LAST 7 DAYS</span></div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="legend" style="padding:0 10px 10px">
+          <span><i class="sq" style="background:rgba(139,255,122,.45)"></i>MC</span>
+          <span><i class="sq" style="background:rgba(255,176,32,.4)"></i>PMC</span>
+          <span><i class="sq" style="background:rgba(255,93,93,.45)"></i>NMC</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2" style="margin-top:10px">
+      <section class="panel">
+        <div class="panel-head"><span>AIRCRAFT STATUS</span><span class="sub">SIDE / TYPE / MC / FUEL / NEXT</span></div>
+        <div class="table-wrap">
+          <table class="data" id="aircraftTable">
+            <thead><tr><th>Side</th><th>Type</th><th>Status</th><th>Fuel</th><th>Ordnance</th><th>Next mission</th><th>Turn</th><th>Last discrepancy</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>AIRCREW / CURRENCY</span><span class="sub">CALLSIGN / QUALS / CURRENCY / PASSES</span></div>
+        <div class="table-wrap">
+          <table class="data" id="pilotTable">
+            <thead><tr><th>Callsign</th><th>Rank</th><th>Quals</th><th>Currency</th><th>Hours</th><th>LSO passes</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:10px">
+      <div class="panel-head"><span>MAINTENANCE QUEUE</span><span class="sub">PRIORITY / AIRCRAFT / DISCREPANCY / ETA</span></div>
+      <div class="panel-body">
+        <div class="mini-list" id="maintQueue"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ ANALYTICS -->
+  <section class="view" id="view-analytics" role="tabpanel">
+    <div class="view-title">
+      <h1>ANALYTICS / RECOVERY &amp; READINESS</h1>
+      <span class="hint">LAST 30 DAYS · WINDOWED EVENT AGGREGATES · RULE PACK v3.1</span>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Boarding Rate</div><div class="value">91.4<small>%</small></div><div class="foot"><span>318 passes</span><span class="up">+1.8</span></div><canvas class="spark" data-spark="boarding"></canvas></div>
+      <div class="kpi"><div class="label">Waveoff Rate</div><div class="value">3.1<small>%</small></div><div class="foot"><span>10 events</span><span class="up">-0.6</span></div><canvas class="spark" data-spark="waveoff"></canvas></div>
+      <div class="kpi"><div class="label">Bolter Rate</div><div class="value">2.8<small>%</small></div><div class="foot"><span>9 events</span><span class="down">+0.3</span></div><canvas class="spark" data-spark="bolter"></canvas></div>
+      <div class="kpi"><div class="label">Touchdown σ</div><div class="value">38<small>ft</small></div><div class="foot"><span>glidepath σ 0.21°</span><span class="up">-4</span></div><canvas class="spark" data-spark="dispersion"></canvas></div>
+      <div class="kpi"><div class="label">Sortie Gen</div><div class="value">2.7<small>/hr</small></div><div class="foot"><span>peak 3.2</span><span class="up">+0.1</span></div><canvas class="spark" data-spark="gen"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><span>RECOVERY OUTCOMES / 30D</span><span class="sub">% OF PASSES · SINGLE AXIS</span></div>
+        <div class="canvas-box"><canvas id="trendChart" aria-label="Recovery outcome trend"></canvas></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>BOARDING</span><span><i style="background:var(--series-2)"></i>WAVEOFF</span><span><i style="background:var(--series-3)"></i>BOLTER</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>LSO GRADE DISTRIBUTION</span><span class="sub">318 PASSES · AUTOGRADE v3.1</span></div>
+        <div class="canvas-box"><canvas id="gradeChart" aria-label="LSO grade distribution"></canvas></div>
+        <div class="legend"><span><i class="sq" style="background:var(--hud)"></i>OK</span><span><i class="sq" style="background:var(--amber)"></i>OK CUT / BOLTER</span><span><i class="sq" style="background:var(--red)"></i>WAVEOFF</span></div>
+      </section>
+    </div>
+
+    <div class="grid-2" style="margin-top:10px">
+      <section class="panel">
+        <div class="panel-head"><span>TOUCHDOWN DISPERSION</span><span class="sub">LINEUP FT × GLIDEPATH FT · IDEAL CROSS</span></div>
+        <div class="canvas-box tall"><canvas id="scatterChart" aria-label="Touchdown dispersion"></canvas></div>
+        <div class="legend"><span><i class="sq" style="background:var(--hud)"></i>OK</span><span><i class="sq" style="background:var(--amber)"></i>DEVIATION</span><span><i class="sq" style="background:var(--red)"></i>WAVEOFF</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>EVENT VOLUME BY SOURCE</span><span class="sub">LAST 24H · NORMALIZED EVENTS</span></div>
+        <div class="canvas-box tall"><canvas id="sourceChart" aria-label="Event volume by source"></canvas></div>
+        <div class="legend"><span><i class="sq" style="background:var(--series-1)"></i>CATCC</span><span><i class="sq" style="background:var(--series-2)"></i>LSO</span><span><i class="sq" style="background:var(--series-3)"></i>DECK</span><span><i class="sq" style="background:var(--series-4)"></i>MAINT / SIM</span></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============================================================= PIPELINE -->
+  <section class="view" id="view-pipeline" role="tabpanel">
+    <div class="view-title">
+      <h1>PIPELINE / MANAGED PROCESSING MODULE</h1>
+      <span class="hint">EVENT-DRIVEN · VERSIONED RULE PACKS · REPLAYABLE</span>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><span>STREAM TOPOLOGY</span><span class="sub">EVENT TIME → PROCESSING TIME</span></div>
+      <div class="pipeline-flow">
+        <div class="stage"><div class="name">SOURCES</div><div class="n">6</div><div class="u">CATCC / LSO / DECK / MAINT / SIM / METOC</div><div class="s">connected</div></div>
+        <div class="stage"><div class="name">INGEST</div><div class="n">42</div><div class="u">ev / s</div><div class="s">idempotent · 0 errors</div></div>
+        <div class="stage"><div class="name">NORMALIZE</div><div class="n">41.8</div><div class="u">ev / s</div><div class="s">schema v1.0 · 0.2% dropped</div></div>
+        <div class="stage"><div class="name">ENRICH</div><div class="n">38 ms</div><div class="u">p95 dimension join</div><div class="s">mission · aircraft · pilot</div></div>
+        <div class="stage"><div class="name">RULES</div><div class="n">v3.1</div><div class="u">pack locked</div><div class="s">waveoff / grade / anomaly</div></div>
+        <div class="stage"><div class="name">AGGREGATE</div><div class="n">3 s</div><div class="u">materialized views</div><div class="s">sortie · pilot · aircraft</div></div>
+        <div class="stage"><div class="name">SERVE</div><div class="n">REST</div><div class="u">+ SSE / WebSocket</div><div class="s">ops · squadron · analytics</div></div>
+      </div>
+    </section>
+
+    <div class="grid-2" style="margin-top:10px">
+      <section class="panel">
+        <div class="panel-head"><span>RULE PACKS</span><span class="sub">VERSIONED · AUDITED</span></div>
+        <div id="rulePacks"></div>
+        <div class="btn-row">
+          <button class="btn primary" data-toast="Rule pack v3.2 dry-run queued">DRY-RUN v3.2</button>
+          <button class="btn" data-toast="Reprocess last 24h queued">REPROCESS 24H</button>
+          <button class="btn" data-toast="Replay pass 2041-03 queued">REPLAY PASS</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>MODULE HEALTH</span><span class="sub">HOSTED PROCESSING</span></div>
+        <div class="panel-body">
+          <dl class="kv">
+            <dt>SCHEDULER</dt><dd class="good">RUNNING · NEXT AGG 00:00:03</dd>
+            <dt>INGEST LAG</dt><dd>0.8 s</dd>
+            <dt>RULE ERRORS</dt><dd class="good">0 / 24H</dd>
+            <dt>EVENT STORE</dt><dd>2.41 M rows · 18 d</dd>
+            <dt>RETENTION</dt><dd>RAW 30 d · AGG 2 y</dd>
+            <dt>REPLAY SAFE</dt><dd class="good">YES · IDEMPOTENT</dd>
+            <dt>AUDIT</dt><dd>RULE v3.1 @ 06:00Z</dd>
+          </dl>
+          <div style="margin-top:10px"><canvas class="spark" id="sparkPipeline" aria-hidden="true"></canvas></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2" style="margin-top:10px">
+      <section class="panel">
+        <div class="panel-head"><span>EVENT INSPECTOR</span><span class="sub">CLICK A ROW</span></div>
+        <div class="event-inspector">
+          <div class="table-wrap">
+            <table class="data" id="eventTable">
+              <thead><tr><th>Time</th><th>Source</th><th>Type</th><th>Sev</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <pre class="code" id="eventJson">select an event</pre>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>CANONICAL EVENT SCHEMA</span><span class="sub">v1.0</span></div>
+        <pre class="code">{
+  "event_id": "evt-2026-12-07-000123",
+  "event_time": "2026-12-07T08:12:31.250Z",
+  "ingest_time": "2026-12-07T08:12:31.310Z",
+  "source": "LSO",
+  "type": "BALL_CALL",
+  "severity": "info",
+  "mission_id": "M-2041",
+  "sortie_id": "S-2041-03",
+  "aircraft_id": "FA18-112",
+  "pilot_id": "P-019",
+  "phase": "GROOVE",
+  "payload": {
+    "glideslope_error_deg": -0.2,
+    "lineup_m": 1.4,
+    "aoa_deg": 8.1,
+    "ball_offset": 0.1
+  },
+  "schema_version": "1.0"
+}</pre>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>CONCEPT MOCKUP · MOCK DATA · NOT FOR OPERATIONAL USE</span>
+  <span>HUD SYMBOLOGY INSPIRED BY PUBLIC REFERENCES · SIMPLIFIED</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const params = new URLSearchParams(location.search);
+  const FREEZE = params.get("freeze") === "1";
+
+  const C = {
+    hud: "#8bff7a",
+    hudDim: "rgba(139,255,122,.62)",
+    hudFaint: "rgba(139,255,122,.24)",
+    amber: "#ffb020",
+    red: "#ff5d5d",
+    blue: "#4da3ff",
+    ink: "#d7e2ec",
+    ink3: "#61727f",
+    line: "#273748",
+    s1: "#3987e5",
+    s2: "#d95926",
+    s3: "#199e70",
+    s4: "#c98500",
+  };
+
+  // ---------------------------------------------------------------- helpers
+  function fit(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = (n, d = 0) => Number(n).toFixed(d);
+
+  function seeded(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------- simulation
+  const sim = {
+    pass: 2041,
+    t: 0,
+    alt: 1000,
+    cas: 136,
+    hdg: 90,
+    pitch: -3.2,
+    bank: 0,
+    aoa: 8.1,
+    vs: -680,
+    glide: -0.2,
+    lineup: 1.4,
+    sink: 700,
+    g: 1.0,
+    mach: 0.31,
+    fuel: 6400,
+    ra: 0,
+    ball: 0,
+    phase: "GROOVE",
+    lso: "ON & ON",
+    waveoff: false,
+  };
+
+  function updateSim(t) {
+    const p = (t % 26) / 26;
+    sim.t = t;
+    sim.alt = 1250 - 1200 * p;
+    sim.ra = Math.max(0, sim.alt - 20);
+    sim.cas = 133 + 5 * p + 1.2 * Math.sin(t * 0.55);
+    sim.hdg = 90 + 0.7 * Math.sin(t * 0.31);
+    sim.pitch = -2.6 - 1.4 * p + 0.2 * Math.sin(t * 0.8);
+    sim.bank = 2.6 * Math.sin(t * 0.42) * (1 - Math.min(1, p * 1.6));
+    sim.aoa = 8.0 + 0.12 * Math.sin(t * 1.1) + 0.1 * p;
+    sim.vs = -620 - 180 * Math.sin(t * 0.5 + 1) - 60 * p;
+    sim.sink = -sim.vs;
+    sim.glide = -0.28 + 0.42 * Math.sin(t * 0.37);
+    sim.lineup = 2.4 * Math.sin(t * 0.29 + 0.6);
+    sim.g = 1.0 + 0.03 * Math.sin(t * 0.5);
+    sim.mach = 0.30 + 0.02 * p;
+    sim.fuel = 6400 - 70 * p;
+    sim.ball = clamp(sim.glide * 2.2, -1, 1);
+    sim.phase = p < 0.12 ? "FINAL" : p < 0.92 ? "GROOVE" : "TOUCHDOWN";
+    sim.lso = Math.abs(sim.glide) > 0.45 ? "POWER" : Math.abs(sim.lineup) > 2.6 ? "LINEUP" : "ON & ON";
+    sim.waveoff = false;
+    return sim;
+  }
+
+  // ------------------------------------------------------------------- HUD
+  let hudTrace = [];
+
+  function drawHud() {
+    const canvas = $("#hud");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    const cx = w / 2;
+    const cy = h * 0.54;
+    const pxPerDeg = Math.min(5.2, h / 92);
+    const horizonY = cy + sim.pitch * pxPerDeg;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#02070b";
+    ctx.fillRect(0, 0, w, h);
+
+    // faint forward view: sky / sea
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "rgba(10,24,34,.55)");
+    sky.addColorStop(0.5, "rgba(4,12,18,.2)");
+    sky.addColorStop(1, "rgba(2,7,11,.85)");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.strokeStyle = C.hud;
+    ctx.fillStyle = C.hud;
+    ctx.lineWidth = 1.4;
+    ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(139,255,122,.45)";
+    ctx.shadowBlur = 5;
+
+    // outer frame
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(18.5, 16.5, w - 37, h - 33);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5 - 8, 17); ctx.lineTo(w * 0.5 + 8, 17);
+    ctx.moveTo(w * 0.5 - 8, h - 17); ctx.lineTo(w * 0.5 + 8, h - 17);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // pitch ladder (rotated by bank)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-sim.bank * Math.PI / 180);
+    ctx.lineWidth = 1.2;
+    for (let deg = -20; deg <= 20; deg += 5) {
+      const y = (sim.pitch - deg) * pxPerDeg;
+      if (Math.abs(y) > h * 0.45) continue;
+      const half = deg === 0 ? w * 0.34 : 78 - Math.min(24, Math.abs(deg) * 1.2);
+      ctx.globalAlpha = deg === 0 ? 0.95 : 0.7;
+      ctx.beginPath();
+      if (deg === 0) {
+        ctx.moveTo(-half, y);
+        ctx.lineTo(-34, y);
+        ctx.moveTo(34, y);
+        ctx.lineTo(half, y);
+      } else {
+        ctx.moveTo(-half, y);
+        ctx.lineTo(-22, y);
+        ctx.moveTo(22, y);
+        ctx.lineTo(half, y);
+      }
+      ctx.stroke();
+      if (deg !== 0) {
+        ctx.globalAlpha = 0.8;
+        ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.textAlign = "left";
+        ctx.fillText(String(Math.abs(deg)), half + 6, y);
+      }
+    }
+    ctx.restore();
+
+    // bank scale arc
+    ctx.save();
+    ctx.translate(cx, 96);
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, 102, Math.PI * 1.13, Math.PI * 1.87);
+    ctx.stroke();
+    for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+      const rad = (a - 90) * Math.PI / 180;
+      const r1 = 96;
+      const r2 = Math.abs(a) === 0 || Math.abs(a) === 30 || Math.abs(a) === 60 ? 88 : 92;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(rad) * r1, Math.sin(rad) * r1);
+      ctx.lineTo(Math.cos(rad) * r2, Math.sin(rad) * r2);
+      ctx.stroke();
+    }
+    const bankRad = (-sim.bank - 90) * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(bankRad) * 96, Math.sin(bankRad) * 96);
+    ctx.lineTo(Math.cos(bankRad) * 82, Math.sin(bankRad) * 82);
+    ctx.stroke();
+    ctx.restore();
+
+    // heading tape
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    const tapeY = 40;
+    const pxPerHdg = 5;
+    ctx.lineWidth = 1;
+    for (let d = -40; d <= 40; d += 5) {
+      const hdg = sim.hdg + d;
+      const x = cx + d * pxPerHdg;
+      const major = Math.round(hdg) % 10 === 0;
+      ctx.globalAlpha = major ? 0.9 : 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, tapeY);
+      ctx.lineTo(x, tapeY + (major ? 9 : 5));
+      ctx.stroke();
+      if (major) {
+        const label = String(((Math.round(hdg) % 360) + 360) % 360).padStart(3, "0");
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(label, x, tapeY - 8);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, tapeY + 15); ctx.lineTo(cx + 5, tapeY + 15); ctx.lineTo(cx, tapeY + 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = "700 15px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillText("090", cx, tapeY + 40);
+    ctx.restore();
+
+    // speed tape
+    drawTape(ctx, 82, cy, sim.cas, "CAS KT", 10, 2, "left");
+    // altitude tape
+    drawTape(ctx, w - 82, cy, sim.alt, "BARO FT", 100, 5, "right");
+
+    // radar altimeter
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.globalAlpha = 0.8;
+    ctx.fillText("R", w - 82, cy + 132);
+    ctx.font = "700 14px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillText(sim.ra < 1000 ? String(Math.round(sim.ra)) : "----", w - 82, cy + 150);
+    ctx.restore();
+
+    // VSI
+    ctx.save();
+    ctx.strokeStyle = C.hudDim;
+    ctx.lineWidth = 1;
+    const vx = w - 146;
+    ctx.beginPath();
+    ctx.moveTo(vx, cy - 70);
+    ctx.lineTo(vx, cy + 70);
+    ctx.stroke();
+    const vsY = cy - clamp(sim.vs / 2000, -1, 1) * 62;
+    ctx.beginPath();
+    ctx.moveTo(vx - 5, vsY);
+    ctx.lineTo(vx + 5, vsY);
+    ctx.stroke();
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.textAlign = "right";
+    ctx.fillStyle = C.hudDim;
+    ctx.fillText("VSI", vx - 8, cy - 76);
+    ctx.fillText(String(Math.round(sim.vs)), vx - 8, cy + 84);
+    ctx.restore();
+
+    // flight path marker
+    const fpmX = cx + sim.lineup * 2.2;
+    const fpmY = cy + 24 + sim.glide * 52;
+    ctx.save();
+    ctx.translate(fpmX, fpmY);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-16, 0); ctx.lineTo(-5.5, 0);
+    ctx.moveTo(5.5, 0); ctx.lineTo(16, 0);
+    ctx.moveTo(0, -5.5); ctx.lineTo(0, -11);
+    ctx.stroke();
+    ctx.restore();
+
+    // boresight cross
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, cy); ctx.lineTo(cx - 3, cy);
+    ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 9, cy);
+    ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy - 3);
+    ctx.moveTo(cx, cy + 3); ctx.lineTo(cx, cy + 9);
+    ctx.stroke();
+    ctx.restore();
+
+    // AoA bracket
+    ctx.save();
+    const brX = cx - 52;
+    const brY = cy - 10;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(brX + 14, brY - 20); ctx.lineTo(brX, brY - 20); ctx.lineTo(brX, brY + 20); ctx.lineTo(brX + 14, brY + 20);
+    ctx.stroke();
+    ctx.font = "700 12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.textAlign = "right";
+    ctx.fillText(sim.aoa.toFixed(1), brX - 6, brY);
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillStyle = C.hudDim;
+    ctx.fillText("AoA", brX - 6, brY - 14);
+    ctx.fillStyle = C.hud;
+    ctx.fillText("ON-SPD", brX - 6, brY + 16);
+    ctx.restore();
+
+    // ILS needles (bottom cross)
+    const ilsX = cx;
+    const ilsY = h - 58;
+    ctx.save();
+    ctx.strokeStyle = C.hudDim;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(ilsX - 54, ilsY); ctx.lineTo(ilsX + 54, ilsY);
+    ctx.moveTo(ilsX, ilsY - 18); ctx.lineTo(ilsX, ilsY + 18);
+    ctx.stroke();
+    ctx.strokeStyle = C.hud;
+    ctx.lineWidth = 1.6;
+    const gsY = ilsY - clamp(sim.glide * 30, -16, 16);
+    const locX = ilsX + clamp(sim.lineup * 4.5, -48, 48);
+    ctx.beginPath();
+    ctx.moveTo(ilsX - 7, gsY); ctx.lineTo(ilsX + 7, gsY);
+    ctx.moveTo(locX, ilsY - 6); ctx.lineTo(locX, ilsY + 6);
+    ctx.stroke();
+    // dots
+    ctx.globalAlpha = 0.55;
+    for (const d of [-2, -1, 1, 2]) {
+      ctx.beginPath();
+      ctx.arc(ilsX + d * 15, ilsY, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ilsX, ilsY + d * 7, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // data blocks
+    ctx.save();
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillStyle = C.hudDim;
+    ctx.textAlign = "left";
+    const leftX = 44;
+    ctx.fillText("M " + sim.mach.toFixed(2), leftX, 120);
+    ctx.fillText("G " + sim.g.toFixed(1), leftX, 136);
+    ctx.fillText("FUEL " + (sim.fuel / 1000).toFixed(1) + "K", leftX, 152);
+    ctx.fillText("ACLS M-III", w - 44, 120);
+    ctx.textAlign = "right";
+    ctx.fillText("WOD 27 / 091", w - 44, 136);
+    ctx.fillText("BRC 090", w - 44, 152);
+    ctx.restore();
+
+    // FLOLS
+    drawFlols(ctx, 82, h - 78, sim.ball);
+
+    // phase + caution
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "700 12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillStyle = C.hud;
+    ctx.fillText(sim.phase, cx, h - 19);
+    if (sim.lso === "POWER") {
+      ctx.fillStyle = C.amber;
+      ctx.font = "700 17px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.fillText("POWER", cx, 106);
+    } else if (sim.lso === "LINEUP") {
+      ctx.fillStyle = C.amber;
+      ctx.font = "700 17px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.fillText("LINEUP", cx, 106);
+    } else {
+      ctx.fillStyle = C.hud;
+      ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.fillText("ROGER BALL", cx, 106);
+    }
+    ctx.restore();
+
+    ctx.restore();
+
+    // trend trace (alias history of glideslope error)
+    hudTrace.push(sim.glide);
+    if (hudTrace.length > 180) hudTrace.shift();
+
+    // HUD footer values
+    $("#hudPhase").textContent = sim.phase;
+    $("#hudBall").textContent = sim.ball < -0.25 ? "LOW" : sim.ball > 0.25 ? "HIGH" : "CENTER";
+    $("#hudGlide").textContent = sim.glide.toFixed(2) + "°";
+    $("#hudLineup").textContent = (sim.lineup >= 0 ? "+" : "") + sim.lineup.toFixed(1) + " m";
+    $("#hudAoa").textContent = sim.aoa.toFixed(1);
+    $("#hudSink").textContent = Math.round(sim.sink);
+    $("#tPhase").textContent = sim.phase + " · LANDING";
+  }
+
+  function drawTape(ctx, x, cy, value, label, step, majorEvery, side) {
+    const span = 6;
+    const px = 12;
+    const mono = getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.save();
+    ctx.strokeStyle = C.hud;
+    ctx.fillStyle = C.hud;
+    ctx.lineWidth = 1;
+    ctx.font = "10px " + mono;
+    ctx.textAlign = side === "left" ? "right" : "left";
+    const tickX = side === "left" ? x + 12 : x - 12;
+    ctx.beginPath();
+    ctx.moveTo(tickX, cy - span * px);
+    ctx.lineTo(tickX, cy + span * px);
+    ctx.stroke();
+    // Absolute ticks (multiples of step), so labels land on round values.
+    const lo = Math.floor((value - span * step) / step) * step;
+    const hi = Math.ceil((value + span * step) / step) * step;
+    for (let t = lo; t <= hi; t += step) {
+      const y = cy - ((t - value) / step) * px;
+      if (Math.abs(y - cy) > span * px + 1) continue;
+      if (Math.abs(y - cy) < 14) continue; // keep the digital value box legible
+      const major = Math.round(t / step) % majorEvery === 0;
+      ctx.globalAlpha = major ? 0.85 : 0.45;
+      ctx.beginPath();
+      ctx.moveTo(tickX, y);
+      ctx.lineTo(tickX + (side === "left" ? (major ? -9 : -5) : (major ? 9 : 5)), y);
+      ctx.stroke();
+      if (major) {
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(String(Math.round(t)), side === "left" ? tickX - 13 : tickX + 13, y);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // value box
+    const boxW = 74;
+    const boxH = 23;
+    const bx = side === "left" ? x - boxW + 24 : x - 24;
+    ctx.strokeRect(bx, cy - boxH / 2, boxW, boxH);
+    ctx.fillStyle = "#02070b";
+    ctx.fillRect(bx + 1, cy - boxH / 2 + 1, boxW - 2, boxH - 2);
+    ctx.fillStyle = C.hud;
+    ctx.font = "700 15px " + mono;
+    ctx.textAlign = "center";
+    ctx.fillText(String(Math.round(value)), bx + boxW / 2, cy + 1);
+    ctx.font = "9px " + mono;
+    ctx.fillStyle = C.hudDim;
+    ctx.fillText(label, bx + boxW / 2, cy - boxH / 2 - 10);
+    ctx.restore();
+  }
+
+  function drawFlols(ctx, x, y, offset) {
+    ctx.save();
+    ctx.strokeStyle = C.hudDim;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, 46, 58);
+    ctx.fillStyle = C.hud;
+    ctx.font = "8px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.textAlign = "center";
+    ctx.fillText("FLOLS", x + 23, y - 6);
+    // datum bars
+    ctx.globalAlpha = 0.9;
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.fillRect(x + 6, y + 28 + i * 4, 13, 1.5);
+    }
+    // ball
+    const by = y + 28 - clamp(offset, -1, 1) * 18;
+    ctx.fillStyle = C.amber;
+    ctx.shadowColor = C.amber;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(x + 36, by, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function traceSmooth(ctx, pts) {
+    if (!pts.length) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i += 1) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+      const my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0], last[1]);
+  }
+
+  // -------------------------------------------------------------- tactical
+  function drawTactical() {
+    const canvas = $("#tactical");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#02070b";
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.62;
+    const cy = h * 0.7;
+    const scale = Math.min(w, h) * 0.28 / 1852; // 1 NM
+    const tx = (x) => cx + x * scale;
+    const ty = (y) => cy - y * scale;
+
+    // grid + rings
+    ctx.strokeStyle = "rgba(139,255,122,.12)";
+    ctx.fillStyle = "rgba(139,255,122,.35)";
+    ctx.lineWidth = 1;
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    for (let r = 1; r <= 3; r += 1) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1852 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillText(r + " NM", cx + r * 1852 * scale * 0.7, cy - r * 1852 * scale * 0.7);
+    }
+    // BRC
+    ctx.strokeStyle = "rgba(139,255,122,.2)";
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(tx(-9000), ty(0));
+    ctx.lineTo(tx(2000), ty(0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // pattern (smoothed polyline for the turn arcs)
+    ctx.strokeStyle = "rgba(77,163,255,.75)";
+    ctx.lineWidth = 1.6;
+    const pts = [
+      [-2.5, 0], [-0.05, 0], [0.3, 0.35], [0.55, 0.9], [0.3, 1.45], [-0.2, 1.6],
+      [-1.0, 1.5], [-1.6, 1.2], [-1.75, 0.7], [-1.4, 0.2], [-0.7, 0.02], [0.02, 0],
+    ].map(([x, y]) => [tx(x * 1852), ty(y * 1852)]);
+    traceSmooth(ctx, pts);
+    ctx.stroke();
+
+    // carrier deck
+    const deckW = 200 * scale;
+    const deckH = 28 * scale;
+    ctx.fillStyle = "rgba(139,255,122,.08)";
+    ctx.strokeStyle = "rgba(139,255,122,.55)";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(tx(-100), ty(14), deckW, deckH);
+    ctx.strokeRect(tx(-100), ty(14), deckW, deckH);
+    ctx.fillStyle = "rgba(255,176,32,.7)";
+    [10, 30, 50].forEach((wx) => {
+      ctx.fillRect(tx(wx), ty(14), 1, deckH);
+    });
+    ctx.fillStyle = "rgba(139,255,122,.6)";
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillText("CVN-73", tx(-95), ty(-20));
+
+    // aircraft along final
+    const p = (sim.t % 26) / 26;
+    const distNm = 3.0 * (1 - p);
+    const ax = tx(-distNm * 1852);
+    const ay = ty(0);
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = C.hud;
+    ctx.shadowColor = C.hud;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(7, 0); ctx.lineTo(-4, 4); ctx.lineTo(-2, 0); ctx.lineTo(-4, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = C.hud;
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillText("VIPER 11", ax + 10, ay - 8);
+
+    // marshal contacts
+    const contacts = [
+      [-3.8, 1.8, "V21"], [-4.6, 2.3, "V31"], [-5.2, 1.2, "TANKER"],
+    ];
+    contacts.forEach(([x, y, name]) => {
+      ctx.strokeStyle = "rgba(255,176,32,.75)";
+      ctx.beginPath();
+      ctx.arc(tx(x * 1852), ty(y * 1852), 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,176,32,.8)";
+      ctx.fillText(name, tx(x * 1852) + 8, ty(y * 1852) + 3);
+    });
+
+    // label
+    ctx.fillStyle = "rgba(139,255,122,.35)";
+    ctx.fillText("BRC 090 · LEFT HAND · GROOVE 1.0 NM", 10, h - 10);
+  }
+
+  // --------------------------------------------------------------- charts
+  function drawSpark(canvas, data, color) {
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    if (!data.length) return;
+    const min = Math.min(...data);
+    const max = Math.max(...data);
+    const span = Math.max(1e-6, max - min);
+    // line only: an area fill at this size reads as a solid block
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.25;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / (data.length - 1)) * (w - 2) + 1;
+      const y = h - 4 - ((v - min) / span) * (h - 8);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.globalAlpha = 0.18;
+    ctx.beginPath();
+    ctx.moveTo(1, h - 1);
+    ctx.lineTo(w - 1, h - 1);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  const daily = (() => {
+    const r = seeded(7);
+    const boarding = [], waveoff = [], bolter = [];
+    for (let i = 0; i < 30; i += 1) {
+      const b = 89 + r() * 6;
+      const wv = 1.5 + r() * 3.5;
+      const bo = 1 + r() * 3;
+      boarding.push(b);
+      waveoff.push(wv);
+      bolter.push(bo);
+    }
+    return { boarding, waveoff, bolter };
+  })();
+
+  function drawTrend() {
+    const canvas = $("#trendChart");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const pad = { l: 40, r: 78, t: 12, b: 24 };
+    const plotW = w - pad.l - pad.r;
+    const plotH = h - pad.t - pad.b;
+    const yMax = 100;
+    const series = [
+      { data: daily.boarding, color: C.s1, label: "BOARDING", base: "100" },
+      { data: daily.waveoff, color: C.s2, label: "WAVEOFF", base: "0" },
+      { data: daily.bolter, color: C.s3, label: "BOLTER", base: "0" },
+    ];
+    ctx.strokeStyle = "rgba(39,55,72,.8)";
+    ctx.fillStyle = "rgba(97,114,127,.9)";
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i += 1) {
+      const y = pad.t + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(String(Math.round(yMax - (yMax * i) / 4)), pad.l - 6, y + 3);
+    }
+    const xOf = (i) => pad.l + (i / 29) * plotW;
+    const yOf = (v) => pad.t + plotH - (v / yMax) * plotH;
+    for (const s of series) {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      s.data.forEach((v, i) => {
+        const x = xOf(i);
+        const y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      const last = s.data[s.data.length - 1];
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(xOf(29), yOf(last), 3, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+      ctx.textAlign = "left";
+      const labelOffset = [-10, -9, 12][series.indexOf(s)];
+      ctx.fillText(s.label + " " + last.toFixed(1), xOf(29) + 7, yOf(last) + labelOffset);
+    }
+    ctx.fillStyle = "rgba(97,114,127,.9)";
+    ctx.textAlign = "center";
+    ctx.fillText("30D AGO", pad.l + 26, h - 7);
+    ctx.fillText("TODAY", pad.l + plotW - 26, h - 7);
+  }
+
+  function drawGrades() {
+    const canvas = $("#gradeChart");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const data = [
+      ["OK", 214, C.hud],
+      ["OK CUT", 48, C.amber],
+      ["BOLTER", 27, C.s2],
+      ["WAVEOFF", 19, C.red],
+      ["NO GRADE", 10, C.ink3],
+    ];
+    const max = Math.max(...data.map((d) => d[1]));
+    const pad = { l: 64, r: 24, t: 12, b: 18 };
+    const rowH = (h - pad.t - pad.b) / data.length;
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    data.forEach(([label, value, color], i) => {
+      const y = pad.t + i * rowH + rowH / 2;
+      ctx.fillStyle = "rgba(147,164,180,.9)";
+      ctx.textAlign = "right";
+      ctx.fillText(label, pad.l - 8, y + 3);
+      const bw = ((w - pad.l - pad.r) * value) / max;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(pad.l, y - 7, bw, 14);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#d7e2ec";
+      ctx.textAlign = "left";
+      ctx.fillText(String(value), pad.l + bw + 6, y + 3);
+    });
+  }
+
+  function drawScatter() {
+    const canvas = $("#scatterChart");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const pad = { l: 40, r: 16, t: 14, b: 24 };
+    const plotW = w - pad.l - pad.r;
+    const plotH = h - pad.t - pad.b;
+    const xMax = 40;
+    const yMax = 40;
+    ctx.strokeStyle = "rgba(39,55,72,.85)";
+    ctx.fillStyle = "rgba(97,114,127,.9)";
+    ctx.font = "9px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    for (let i = 0; i <= 4; i += 1) {
+      const x = pad.l + (plotW * i) / 4;
+      const y = pad.t + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(String(-xMax + (xMax * 2 * i) / 4), x, h - 8);
+      ctx.textAlign = "right"; ctx.fillText(String(yMax - (yMax * i) / 2), pad.l - 5, y + 3);
+    }
+    // ideal cross
+    ctx.strokeStyle = "rgba(139,255,122,.5)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l + plotW / 2, pad.t);
+    ctx.lineTo(pad.l + plotW / 2, pad.t + plotH);
+    ctx.moveTo(pad.l, pad.t + plotH / 2);
+    ctx.lineTo(pad.l + plotW, pad.t + plotH / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const rnd = seeded(11);
+    for (let i = 0; i < 70; i += 1) {
+      const gx = (rnd() - 0.5) * 2;
+      const gy = (rnd() - 0.5) * 2;
+      const x = pad.l + plotW / 2 + gx * plotW * 0.34;
+      const y = pad.t + plotH / 2 + gy * plotH * 0.34;
+      const r = Math.hypot(gx, gy);
+      ctx.fillStyle = r > 0.72 ? C.amber : r > 0.9 ? C.red : C.hud;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.arc(x, y, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(97,114,127,.9)";
+    ctx.textAlign = "left";
+    ctx.fillText("LINEUP FT", pad.l, h - 8);
+    ctx.save();
+    ctx.translate(10, pad.t + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillText("GLIDEPATH FT", 0, 0);
+    ctx.restore();
+  }
+
+  function drawSources() {
+    const canvas = $("#sourceChart");
+    if (!canvas) return;
+    const { ctx, w, h } = fit(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const data = [
+      ["CATCC", 18240, C.s1],
+      ["LSO", 6120, C.s2],
+      ["DECK", 4380, C.s3],
+      ["MAINT", 2410, C.s4],
+      ["SIM", 1980, C.ink3],
+    ];
+    const max = Math.max(...data.map((d) => d[1]));
+    const pad = { l: 56, r: 70, t: 14, b: 16 };
+    const rowH = (h - pad.t - pad.b) / data.length;
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    data.forEach(([label, value, color], i) => {
+      const y = pad.t + i * rowH + rowH / 2;
+      ctx.fillStyle = "rgba(147,164,180,.9)";
+      ctx.textAlign = "right";
+      ctx.fillText(label, pad.l - 8, y + 3);
+      const bw = ((w - pad.l - pad.r) * value) / max;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.8;
+      ctx.fillRect(pad.l, y - 8, bw, 16);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#d7e2ec";
+      ctx.textAlign = "left";
+      ctx.fillText(value.toLocaleString(), pad.l + bw + 6, y + 3);
+    });
+  }
+
+  // --------------------------------------------------------------- content
+  const missions = [
+    ["M-2041", "STRIKE", "4× F/A-18E", "LAUNCHED", "good", 10, 38],
+    ["M-2042", "CAP", "2× F/A-18F", "RECOVERING", "warn", 32, 46],
+    ["M-2043", "TANKER", "1× F/A-18E", "PLANNED", "blue", 55, 32],
+    ["M-2044", "EW", "2× EA-18G", "PLANNED", "blue", 64, 40],
+    ["M-2045", "SAR", "1× MH-60S", "STANDBY", "", 40, 20],
+    ["M-2046", "STRIKE", "2× F-35C", "MAINT", "crit", 20, 30],
+  ];
+
+  function renderMissions() {
+    const box = $("#missionMini");
+    if (!box) return;
+    box.textContent = "";
+    missions.forEach(([id, type, assets, status, tone]) => {
+      const row = document.createElement("div");
+      row.className = "mini-row";
+      row.innerHTML = `<div><div class="name">${id} · ${type}</div><div class="meta">${assets}</div></div><span class="st ${tone}">${status}</span>`;
+      box.appendChild(row);
+    });
+  }
+
+  function renderGantt() {
+    const box = $("#gantt");
+    if (!box) return;
+    box.textContent = "";
+    const head = document.createElement("div");
+    head.className = "gantt-head";
+    head.innerHTML = "<span>MISSION</span>" + Array.from({ length: 13 }, (_, i) => `<span>${String(6 + i).padStart(2, "0")}Z</span>`).join("");
+    box.appendChild(head);
+    missions.forEach(([id, type, assets, status, tone, start, dur]) => {
+      const row = document.createElement("div");
+      row.className = "gantt-row";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = `${id} · ${type}`;
+      const track = document.createElement("div");
+      track.className = "gantt-track";
+      const bar = document.createElement("div");
+      bar.className = "gantt-bar " + (status === "LAUNCHED" ? "launched" : status === "RECOVERING" ? "recovering" : status === "MAINT" ? "maintenance" : "");
+      bar.style.left = `${(start / 72) * 100}%`;
+      bar.style.width = `${(dur / 72) * 100}%`;
+      bar.textContent = `${id} · ${status}`;
+      track.appendChild(bar);
+      row.appendChild(name);
+      row.appendChild(track);
+      box.appendChild(row);
+    });
+  }
+
+  const aircraft = [
+    ["112", "F/A-18E", "MC", 92, "A2A 4×", "M-2041", "42m", "Radar BIT"],
+    ["113", "F/A-18E", "MC", 88, "A2G 2×", "M-2041", "44m", "—"],
+    ["114", "F/A-18F", "MC", 76, "A2A 2×", "M-2042", "38m", "ECS"],
+    ["115", "F/A-18E", "PMC", 64, "—", "—", "110m", "Hydraulic leak"],
+    ["116", "F/A-18E", "MC", 95, "A2G 4×", "M-2044", "51m", "—"],
+    ["117", "EA-18G", "MC", 81, "EW pod", "M-2044", "57m", "—"],
+    ["118", "F/A-18F", "NMC", 22, "—", "—", "—", "Engine vibration"],
+    ["119", "F/A-18E", "MC", 90, "A2A 4×", "M-2042", "46m", "—"],
+    ["120", "F-35C", "PMC", 58, "A2G 2×", "M-2046", "92m", "ALIS sync"],
+    ["121", "F-35C", "MC", 84, "A2G 2×", "M-2046", "88m", "—"],
+  ];
+
+  function renderAircraft() {
+    const tbody = $("#aircraftTable tbody");
+    if (!tbody) return;
+    tbody.textContent = "";
+    aircraft.forEach(([side, type, status, fuel, ord, next, turn, disc]) => {
+      const tr = document.createElement("tr");
+      const tone = status === "MC" ? "good" : status === "PMC" ? "warn" : "crit";
+      tr.innerHTML = `<td>${side}</td><td>${type}</td><td><span class="st ${tone}">${status}</span></td>
+        <td><div class="bar-cell"><span>${fuel}%</span><div class="bar ${fuel < 70 ? "amber" : ""}"><i style="width:${fuel}%"></i></div></div></td>
+        <td>${ord}</td><td>${next}</td><td>${turn}</td><td>${disc}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  const pilots = [
+    ["VIPER 11", "LCDR", "CASE I/II/III · LSO", "12d", "1,850", "42", "OK", "good"],
+    ["VIPER 12", "LT", "CASE I/II · SEC LEAD", "4d", "1,120", "28", "OK", "good"],
+    ["VIPER 21", "LCDR", "CASE I/III · TANKER", "18d", "2,010", "51", "OK", "good"],
+    ["VIPER 22", "LTJG", "CASE I", "2d", "480", "11", "CURRENCY", "warn"],
+    ["VIPER 31", "LT", "CASE I/II", "9d", "990", "24", "OK", "good"],
+    ["VIPER 32", "LT", "CASE I/III · LSO", "7d", "1,410", "38", "OK", "good"],
+    ["RAMP 01", "LCDR", "CASE III · NIGHT", "21d", "2,300", "63", "DNS", "crit"],
+    ["SHELL 01", "LT", "TANKER · CASE I/II", "6d", "1,280", "31", "OK", "good"],
+  ];
+
+  function renderPilots() {
+    const tbody = $("#pilotTable tbody");
+    if (!tbody) return;
+    tbody.textContent = "";
+    pilots.forEach(([cs, rank, quals, cur, hours, passes, status, tone]) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${cs}</td><td>${rank}</td><td>${quals}</td><td>${cur}</td><td class="num">${hours}</td><td class="num">${passes}</td><td><span class="st ${tone}">${status}</span></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  const maint = [
+    ["HIGH", "118", "Engine vibration · #2 bearing", "ETA 06:40", "crit"],
+    ["HIGH", "115", "Hydraulic leak · right gear", "ETA 02:15", "crit"],
+    ["MED", "120", "ALIS sync / mission data", "ETA 01:30", "warn"],
+    ["MED", "112", "Radar BIT intermittent", "ETA 00:50", "warn"],
+    ["LOW", "116", "Canopy seal inspection", "NEXT TURN", ""],
+  ];
+
+  function renderMaint() {
+    const box = $("#maintQueue");
+    if (!box) return;
+    box.textContent = "";
+    maint.forEach(([pri, side, desc, eta, tone]) => {
+      const row = document.createElement("div");
+      row.className = "mini-row";
+      row.innerHTML = `<div><div class="name">${side} · ${desc}</div><div class="meta">PRIORITY ${pri}</div></div><span class="st ${tone}">${eta}</span>`;
+      box.appendChild(row);
+    });
+  }
+
+  function renderHeatmap() {
+    const box = $("#heatmap");
+    if (!box) return;
+    box.textContent = "";
+    const days = ["D-6", "D-5", "D-4", "D-3", "D-2", "D-1", "TODAY"];
+    box.appendChild(document.createElement("div"));
+    days.forEach((d) => {
+      const el = document.createElement("div");
+      el.className = "hl";
+      el.textContent = d;
+      box.appendChild(el);
+    });
+    const rnd = seeded(23);
+    aircraft.forEach(([side]) => {
+      const label = document.createElement("div");
+      label.className = "hl";
+      label.textContent = side;
+      box.appendChild(label);
+      for (let i = 0; i < 7; i += 1) {
+        const v = rnd();
+        const cls = v > 0.8 ? "heat-100" : v > 0.55 ? "heat-80" : v > 0.32 ? "heat-60" : "heat-40";
+        const cell = document.createElement("div");
+        cell.className = "cell " + cls;
+        cell.textContent = v > 0.8 ? "MC" : v > 0.55 ? "MC" : v > 0.32 ? "PMC" : "NMC";
+        box.appendChild(cell);
+      }
+    });
+  }
+
+  const events = [
+    ["08:12:31", "LSO", "BALL_CALL", "Roger ball — VIPER 11", "good"],
+    ["08:12:29", "CATCC", "CLEARANCE", "Cleared to land · pass 2041-03", "good"],
+    ["08:12:26", "LSO", "LINEUP", "Lineup right · 1.4 m", "caution"],
+    ["08:12:22", "LSO", "POWER", "Power — glideslope low", "caution"],
+    ["08:12:18", "SIM", "TOUCHDOWN_PRED", "Wire 3 · sink 712 fpm", "info"],
+    ["08:12:12", "DECK", "DECK_BUSY", "Recovery in progress · elev 2 moving", "caution"],
+    ["08:12:05", "MAINT", "DISCREPANCY", "FA18-115 hydraulic leak", "warning"],
+    ["08:11:58", "CATCC", "MARSHAL_ENTER", "VIPER 21 entered 5K stack", "info"],
+    ["08:11:41", "LSO", "GRADE", "Previous pass OK · 3-wire", "good"],
+    ["08:11:30", "SIM", "CYCLE_START", "Recovery cycle 08:11–08:29Z", "info"],
+  ];
+
+  function renderEvents() {
+    const box = $("#eventFeed");
+    if (!box) return;
+    box.textContent = "";
+    events.slice(0, 12).forEach(([time, src, type, msg, sev]) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<span class="cell time">${time}</span><span class="cell src">${src}</span><span class="cell type">${type} · ${msg}</span><span class="cell sev sev-${sev}">${sev.toUpperCase()}</span>`;
+      box.appendChild(row);
+    });
+  }
+
+  function renderRules() {
+    const box = $("#rulePacks");
+    if (!box) return;
+    const rules = [
+      ["waveoff_detection", "v2.3", "2s ago", true],
+      ["touchdown_dispersion", "v1.8", "3s ago", true],
+      ["autograde_lso", "v3.1", "3s ago", true],
+      ["readiness_score", "v3.1", "1m ago", true],
+      ["anomaly_sequence", "v1.2", "1m ago", false],
+    ];
+    box.textContent = "";
+    rules.forEach(([code, ver, last, on]) => {
+      const row = document.createElement("div");
+      row.className = "rule-row";
+      row.innerHTML = `<span class="code">${code}</span><span class="ver">${ver}</span><span class="ver">${last}</span><span class="ver">${on ? "ACTIVE" : "OFF"}</span><span class="toggle ${on ? "" : "off"}" role="switch" aria-checked="${on}" tabindex="0"></span>`;
+      box.appendChild(row);
+    });
+    $$(".toggle", box).forEach((el) => {
+      el.addEventListener("click", () => {
+        el.classList.toggle("off");
+        const on = !el.classList.contains("off");
+        el.setAttribute("aria-checked", String(on));
+        toast(on ? "Rule enabled (mock)" : "Rule disabled (mock)");
+      });
+    });
+  }
+
+  function renderEventTable() {
+    const tbody = $("#eventTable tbody");
+    if (!tbody) return;
+    tbody.textContent = "";
+    events.forEach(([time, src, type, msg, sev], index) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${time}</td><td>${src}</td><td>${type}</td><td class="sev-${sev}">${sev.toUpperCase()}</td>`;
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", () => {
+        const payload = {
+          event_id: `evt-2026-12-07-00${String(120 + index).padStart(4, "0")}`,
+          event_time: `2026-12-07T${time}.250Z`,
+          ingest_time: `2026-12-07T${time}.310Z`,
+          source: src,
+          type,
+          severity: sev,
+          mission_id: "M-2041",
+          sortie_id: "S-2041-03",
+          aircraft_id: "FA18-112",
+          pilot_id: "P-019",
+          phase: "GROOVE",
+          payload: { message: msg, schema_version: "1.0" },
+        };
+        $("#eventJson").textContent = JSON.stringify(payload, null, 2);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ------------------------------------------------------------- schedules
+  let raf = 0;
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    sim.t += dt;
+    updateSim(sim.t);
+    drawHud();
+    drawTactical();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function clockTick() {
+    const el = $("#clock");
+    if (!el) return;
+    const now = new Date(Date.now());
+    const hh = String(now.getUTCHours()).padStart(2, "0");
+    const mm = String(now.getUTCMinutes()).padStart(2, "0");
+    const ss = String(now.getUTCSeconds()).padStart(2, "0");
+    el.textContent = `${hh}:${mm}:${ss}Z`;
+  }
+
+  function toast(text) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function wireTabs() {
+    const initial = params.get("view") || "live";
+    $$(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => showView(btn.dataset.view));
+    });
+    showView(initial);
+  }
+
+  function showView(name) {
+    $$(".tabs button").forEach((btn) => {
+      const active = btn.dataset.view === name;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    $$(".view").forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
+    if (name === "live") { drawHud(); drawTactical(); }
+    if (name === "analytics") { drawTrend(); drawGrades(); drawScatter(); drawSources(); }
+  }
+
+  function boot() {
+    // static content
+    renderMissions();
+    renderGantt();
+    renderAircraft();
+    renderPilots();
+    renderMaint();
+    renderHeatmap();
+    renderEvents();
+    renderRules();
+    renderEventTable();
+
+    // KPI sparklines: draw after layout settles (canvas CSS size must be final)
+    const drawAllSparks = () => {
+      const r = seeded(31);
+      const sp = (base, spread) => Array.from({ length: 18 }, (_, i) => base + Math.sin(i / 2.2) * spread + r() * spread * 0.5);
+      $$("[data-spark]").forEach((canvas) => {
+        const key = canvas.dataset.spark;
+        const map = {
+          mc: sp(78, 8), sorties: sp(32, 10), turn: sp(88, 9),
+          crew: sp(88, 6), maint: sp(7, 3), boarding: daily.boarding,
+          waveoff: daily.waveoff, bolter: daily.bolter, dispersion: sp(38, 8), gen: sp(2.5, 0.5),
+        };
+        drawSpark(canvas, map[key] || sp(10, 2), key === "waveoff" || key === "bolter" || key === "maint" ? C.amber : C.hud);
+      });
+      drawSpark($("#sparkLive"), Array.from({ length: 24 }, (_, i) => 30 + Math.sin(i / 2) * 8 + ((i * 37) % 11)), C.hud);
+      drawSpark($("#sparkPipeline"), Array.from({ length: 24 }, (_, i) => 38 + Math.sin(i / 3) * 6 + ((i * 29) % 9)), C.hud);
+    };
+    requestAnimationFrame(drawAllSparks);
+
+    updateSim(FREEZE ? Number(params.get("t") || 19) : 0);
+    drawHud();
+    drawTactical();
+    drawTrend();
+    drawGrades();
+    drawScatter();
+    drawSources();
+    wireTabs();
+
+    if (!FREEZE) {
+      raf = requestAnimationFrame(tick);
+      setInterval(clockTick, 1000);
+      const livePool = [
+        ["LSO", "BALL_CALL", "Roger ball — VIPER 21", "good"],
+        ["CATCC", "MARSHAL_ENTER", "VIPER 31 entered 7K stack", "info"],
+        ["DECK", "DECK_CLEAR", "Wire 3 reset · deck clear", "good"],
+        ["MAINT", "REPAIR_START", "FA18-115 hydraulic bay open", "warning"],
+        ["LSO", "GRADE", "Pass 2040-02 OK · 2-wire", "good"],
+        ["SIM", "WINDOW_UPDATE", "WOD 27 kt · gust 31", "info"],
+      ];
+      let liveIdx = 0;
+      setInterval(() => {
+        const now = new Date();
+        const hh = String(now.getUTCHours()).padStart(2, "0");
+        const mm = String(now.getUTCMinutes()).padStart(2, "0");
+        const ss = String(now.getUTCSeconds()).padStart(2, "0");
+        const [src, type, msg, sev] = livePool[liveIdx % livePool.length];
+        liveIdx += 1;
+        events.unshift([`${hh}:${mm}:${ss}`, src, type, msg, sev]);
+        if (events.length > 24) events.pop();
+        renderEvents();
+      }, 6500);
+    } else {
+      $("#clock").textContent = "08:12:31Z";
+    }
+
+    $$("[data-toast]").forEach((btn) => {
+      btn.addEventListener("click", () => toast(btn.dataset.toast));
+    });
+
+    window.addEventListener("resize", () => {
+      drawHud();
+      drawTactical();
+      requestAnimationFrame(drawAllSparks);
+      if ($("#view-analytics").classList.contains("active")) {
+        drawTrend(); drawGrades(); drawScatter(); drawSources();
+      }
+    });
+
+    // development smoke: surface JS errors instead of silently blank canvases
+    window.addEventListener("error", (event) => {
+      toast("JS ERROR: " + event.message);
+      const el = $("#eventJson");
+      if (el && el.textContent === "select an event") {
+        el.textContent = "JS ERROR: " + event.message + "\n" + (event.error && event.error.stack || "");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

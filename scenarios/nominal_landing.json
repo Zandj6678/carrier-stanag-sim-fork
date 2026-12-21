@@ -1,0 +1,10 @@
+{
+  "name": "nominal_landing",
+  "description": "3 NM final, landing clearance granted at t=0, arrested landing.",
+  "initial": "final",
+  "duration_s": 130.0,
+  "steps": [
+    {"at": 0.0, "command": "REQUEST_LANDING", "params": {}},
+    {"at": 0.0, "command": "SET_SPEED", "params": {"airspeed": 65.0}}
+  ]
+}

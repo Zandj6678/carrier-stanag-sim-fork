@@ -1,0 +1,11 @@
+{
+  "name": "go_around",
+  "description": "Cleared approach, then commanded go-around at t=50s; aircraft climbs away.",
+  "initial": "final",
+  "duration_s": 120.0,
+  "steps": [
+    {"at": 0.0, "command": "REQUEST_LANDING", "params": {}},
+    {"at": 0.0, "command": "SET_SPEED", "params": {"airspeed": 65.0}},
+    {"at": 50.0, "command": "GO_AROUND", "params": {}}
+  ]
+}

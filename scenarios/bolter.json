@@ -1,0 +1,9 @@
+{
+  "name": "bolter",
+  "description": "No landing clearance requested: touch-down is waved off as a bolter, aircraft climbs away.",
+  "initial": "final",
+  "duration_s": 130.0,
+  "steps": [
+    {"at": 0.0, "command": "SET_SPEED", "params": {"airspeed": 65.0}}
+  ]
+}

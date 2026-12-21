@@ -1,0 +1,67 @@
+{
+  "schema_version": "0.1",
+  "classification": "UNCLASSIFIED // DEMO",
+  "event": {
+    "event_id": "evt-2026-12-07-cas-0001",
+    "event_time": "2026-12-07T08:10:12.000Z",
+    "ingest_time": "2026-12-07T08:10:12.180Z",
+    "type": "CAS_BRIEF",
+    "source": "FAC",
+    "severity": "info"
+  },
+  "mission": {
+    "mission_id": "M-2041",
+    "sortie_id": "S-2041-03",
+    "operation": "OP FORGE",
+    "tasking": "CAS"
+  },
+  "participants": {
+    "fac_callsign": "WARHAWK 21",
+    "aircraft_callsign": "VIPER 11",
+    "supported_unit": "1-8 IN",
+    "package": "STRIKE 2041",
+    "frequency": {
+      "primary": "251.250",
+      "backup": "301.000"
+    }
+  },
+  "brief": {
+    "ip": {
+      "name": "ALPHA",
+      "location": "4QFJ10002000"
+    },
+    "heading_deg": 270,
+    "distance_nm": 8.4,
+    "target_elevation_ft": 1250,
+    "target_description": "TECHNICAL / 2 VEHICLES",
+    "target_location": {
+      "mgrs": "4QFJ12345678",
+      "lat": 34.1234,
+      "lon": 69.2345
+    },
+    "mark": {
+      "type": "laser",
+      "code": "1688",
+      "offset_m": 0
+    },
+    "friendlies": {
+      "location": "NORTH EDGE OF COMPOUND",
+      "distance_m": 280,
+      "danger_close": true
+    },
+    "egress_heading_deg": 180,
+    "remarks": [
+      "TOT 08:30Z",
+      "ATTACK HEADING 270",
+      "LASER CODE 1688",
+      "DANGER CLOSE"
+    ]
+  },
+  "provenance": {
+    "standard": "APP-11/ADatP-3",
+    "message_type": "CASBRIEF (illustrative)",
+    "message_id": "CASBRIEF-0001",
+    "sequence": 1,
+    "source_system": "FAC-DEMO"
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Carrier Recovery — CASE I</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#dashboard">跳到数据面板</a>
+
+  <header class="topbar glass" role="banner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Carrier Recovery</span>
+      <span class="brand-sub">CASE I</span>
+    </div>
+
+    <nav class="controls" aria-label="仿真控制">
+      <label class="select-wrap">
+        <span class="sr-only">场景</span>
+        <select id="scenario" aria-label="场景"></select>
+      </label>
+
+      <div class="segmented" id="speed" role="group" aria-label="仿真速度">
+        <button type="button" data-speed="1" aria-pressed="false">1&times;</button>
+        <button type="button" data-speed="5" aria-pressed="false">5&times;</button>
+        <button type="button" data-speed="20" aria-pressed="true" class="active">20&times;</button>
+      </div>
+
+      <button type="button" id="run" class="btn btn-primary">Run</button>
+      <button type="button" id="pause" class="btn btn-ghost" aria-pressed="false">Pause</button>
+    </nav>
+
+    <p class="status" role="status" aria-live="polite">
+      <span class="status-dot" id="status-dot" data-state="idle" aria-hidden="true"></span>
+      <span id="status-text">idle</span>
+    </p>
+  </header>
+
+  <main>
+    <section class="stage" aria-labelledby="stage-title">
+      <div class="stage-inner">
+        <div class="stage-copy">
+          <p class="eyebrow">Left-hand pattern &middot; BRC 090 &middot; simplified</p>
+          <h1 id="stage-title">Recovery</h1>
+          <p class="stage-desc" id="stage-desc">
+            Initial &rarr; break &rarr; downwind &rarr; final turn &rarr; groove.
+            LSO calls, landing clearance and the 3/4 NM wave-off gate are simulated.
+          </p>
+        </div>
+
+        <div class="stage-view">
+          <canvas id="topdown" role="img"
+                  aria-label="航母本地坐标俯视图：斜角甲板、拦阻索、CASE I 航迹与飞机位置"></canvas>
+
+          <div class="hud" aria-label="实时飞行数据">
+            <div class="hud-chip glass">
+              <span class="hud-label">ALT</span><span class="hud-value" id="hud-alt">&mdash;</span>
+            </div>
+            <div class="hud-chip glass">
+              <span class="hud-label">GS</span><span class="hud-value" id="hud-gs">&mdash;</span>
+            </div>
+            <div class="hud-chip glass">
+              <span class="hud-label">SINK</span><span class="hud-value" id="hud-sink">&mdash;</span>
+            </div>
+            <div class="hud-chip glass hud-clearance" id="hud-clearance" data-state="none">
+              <span class="hud-label">CLR</span><span class="hud-value" id="hud-clr">&mdash;</span>
+            </div>
+          </div>
+
+          <p class="stage-tooltip" id="stage-tooltip" hidden></p>
+
+          <div class="stage-foot">
+            <span class="phase-pill" id="phase-label">PHASE &mdash;</span>
+            <span class="sim-clock" id="sim-clock">T+00:00</span>
+            <span class="outcome-pill" id="outcome-pill" data-state="none" hidden></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard" id="dashboard" aria-label="遥测面板">
+      <div class="stat-row">
+        <article class="card stat">
+          <p class="stat-label">Altitude</p>
+          <p class="stat-value" id="stat-alt">&mdash;</p>
+          <p class="stat-meta"><span id="stat-alt-unit">ft MSL</span><span id="stat-alt-note"></span></p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Airspeed</p>
+          <p class="stat-value" id="stat-speed">&mdash;</p>
+          <p class="stat-meta"><span>kt</span><span id="stat-speed-note"></span></p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Sink rate</p>
+          <p class="stat-value" id="stat-sink">&mdash;</p>
+          <p class="stat-meta"><span>ft/min</span><span id="stat-sink-note"></span></p>
+        </article>
+        <article class="card stat stat-state" id="stat-clearance-card" data-state="none">
+          <p class="stat-label">Clearance</p>
+          <p class="stat-value stat-state-value">
+            <span class="state-icon" id="stat-clr-icon" aria-hidden="true"></span>
+            <span id="stat-clr">None</span>
+          </p>
+          <p class="stat-meta"><span id="stat-deck">Deck &mdash;</span><span id="stat-mode"></span></p>
+        </article>
+      </div>
+
+      <div class="panel-grid">
+        <article class="card panel panel-wide">
+          <header class="panel-head">
+            <h2>Glideslope</h2>
+            <button type="button" class="link-btn" data-toggle="gs-table" aria-expanded="false">Table</button>
+          </header>
+          <p class="panel-sub">Altitude above deck versus distance to touchdown &middot; 3.5&deg; reference</p>
+          <div class="chart-wrap"><canvas id="profile" role="img" aria-label="下滑道侧剖面图"></canvas></div>
+          <details class="data-details" id="gs-table">
+            <summary>数据表</summary>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>t (s)</th><th>Dist (NM)</th><th>Alt AGL (ft)</th><th>Sink (m/s)</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </article>
+
+        <article class="card panel panel-side">
+          <header class="panel-head">
+            <h2>Events</h2>
+            <span class="caption" id="event-count">0</span>
+          </header>
+          <ol class="event-list" id="events" aria-live="polite"></ol>
+        </article>
+
+        <article class="card panel">
+          <header class="panel-head">
+            <h2>Sink rate</h2>
+            <button type="button" class="link-btn" data-toggle="sink-table" aria-expanded="false">Table</button>
+          </header>
+          <p class="panel-sub">Last 60 s &middot; touchdown limit 4.5 m/s</p>
+          <div class="chart-wrap chart-wrap-sm"><canvas id="sink" role="img" aria-label="下沉率时间序列"></canvas></div>
+          <details class="data-details" id="sink-table">
+            <summary>数据表</summary>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>t (s)</th><th>Sink (m/s)</th><th>Alt (ft MSL)</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </article>
+
+        <article class="card panel panel-side panel-stream">
+          <header class="panel-head">
+            <h2>STANAG stream</h2>
+            <span class="caption">simplified subset</span>
+          </header>
+          <div class="stream" id="protocol" aria-live="off"></div>
+        </article>
+      </div>
+
+      <footer class="disclaimer">
+        Simplified research demo &mdash; not operational, not certified, and not a
+        reproduction of real US Navy carrier operations.
+      </footer>
+    </section>
+  </main>
+
+  <pre id="debug" hidden></pre>
+  <script src="/app.js" defer></script>
+</body>
+</html>

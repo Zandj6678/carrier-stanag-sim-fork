@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVN-73 · 舰载机作业控制台</title>
+<link rel="stylesheet" href="/ops/console.css?v=20261210n">
+</head>
+<body>
+<header class="cmdbar">
+  <div class="brand">
+    <span class="hull">CVN-73</span>
+    <div>
+      <h1>舰载机作业控制台</h1>
+      <p>CASE I · 弹射 / 回收 · 多实体控制</p>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip" id="apiChip">API 连接中</span>
+    <span class="chip" id="authorityChip">观察员</span>
+    <span class="chip muted" id="deckChip">甲板作业中</span>
+    <span class="chip muted" id="sourceChip">数据源 模拟</span>
+  </div>
+  <div class="clockbox">
+    <span class="clock" id="clock">--:--:--Z</span>
+    <span class="live"><i></i>实时</span>
+  </div>
+</header>
+
+<main class="console">
+  <section class="panel entities">
+    <header class="panel-head">
+      <div><h2>飞行实体</h2><span class="count" id="entityCount">0</span></div>
+      <span class="hint">点击选择，HUD/数据随之切换</span>
+    </header>
+
+    <div class="authority">
+      <span class="k">控制权</span>
+      <div class="seg" id="authoritySeg">
+        <button data-auth="observe" class="active">观察</button>
+        <button data-auth="control">接管</button>
+      </div>
+      <span class="led" id="authorityLed"></span>
+    </div>
+
+    <div class="filter" id="entityFilter">
+      <button data-filter="all" class="active">全部</button>
+      <button data-filter="approach">进近</button>
+      <button data-filter="airborne">空中</button>
+      <button data-filter="deck">甲板</button>
+      <button data-filter="hangar">机库</button>
+      <button data-filter="maint">维修</button>
+    </div>
+
+    <div class="entity-list" id="entityList"></div>
+
+    <footer class="entity-foot">
+      <span>橙色：进近/复飞</span><span>青色：选中实体</span>
+    </footer>
+  </section>
+
+  <section class="panel scene">
+    <header class="panel-head">
+      <div><h2>三维态势</h2><span class="sub" id="sceneTrack">未选择实体</span></div>
+      <span class="hint">拖拽旋转 · 滚轮缩放 · 点击空中目标切换</span>
+    </header>
+    <div class="alert-strip" id="alertStrip">等待关键事件</div>
+    <div class="viewport" id="viewport">
+      <canvas id="scene3d" aria-label="三维舰载机态势"></canvas>
+      <div class="camera-hint">LMB 拖拽旋转 · 滚轮缩放</div>
+    </div>
+    <div class="scene-foot">
+      <div><span>判定</span><b id="decisionText" class="decision">—</b></div>
+      <div><span>跟踪</span><b id="trackText">—</b></div>
+      <div><span>LSO</span><b id="lsoText">—</b></div>
+      <div><span>许可</span><b id="clearanceText">—</b></div>
+    </div>
+  </section>
+
+  <div class="right">
+    <section class="panel data">
+      <header class="panel-head">
+        <div><h2>实体数据</h2><span class="sub" id="dataEntity">未选择</span></div>
+        <span class="hint" id="dataAuthority">只读</span>
+      </header>
+      <div class="data-ident">
+        <div>
+          <b id="dataType">—</b>
+          <span id="dataMission">—</span>
+        </div>
+        <span class="phase" id="dataPhase">—</span>
+      </div>
+      <div class="data-grid">
+        <div><span>空速</span><b id="dSpeed">—</b></div>
+        <div><span>高度</span><b id="dAlt">—</b></div>
+        <div><span>升降率</span><b id="dVsi">—</b></div>
+        <div><span>迎角</span><b id="dAoa">—</b></div>
+        <div><span>过载</span><b id="dG">—</b></div>
+        <div><span>油门</span><b id="dThrottle">—</b></div>
+        <div><span>燃油</span><b id="dFuel">—</b></div>
+        <div><span>航向</span><b id="dHeading">—</b></div>
+        <div><span>坡度</span><b id="dBank">—</b></div>
+        <div><span>俯仰</span><b id="dPitch">—</b></div>
+        <div><span>起落架</span><b id="dGear">—</b></div>
+        <div><span>襟翼</span><b id="dFlaps">—</b></div>
+        <div class="wide"><span>挂载</span><b id="dLoadout">—</b></div>
+        <div><span>损伤</span><b id="dDamage">—</b></div>
+        <div><span>许可</span><b id="dClearance">—</b></div>
+        <div><span>拦阻索</span><b id="dWire">—</b></div>
+      </div>
+      <div class="command-row">
+        <button class="btn" id="cmdMove" disabled>升到甲板</button>
+        <button class="btn" id="cmdLaunch" disabled>立即弹射</button>
+        <button class="btn" id="cmdClear" disabled>许可着舰</button>
+        <button class="btn danger" id="cmdWaveoff" disabled>下令复飞</button>
+      </div>
+      <div class="command-note" id="commandNote">观察模式：只监视，不下发指令</div>
+    </section>
+
+    <section class="panel events">
+      <header class="panel-head">
+        <div><h2>关键事件</h2><span class="count" id="eventCount">0</span></div>
+        <span class="hint">仅可执行事件</span>
+      </header>
+      <div class="event-list" id="eventList"></div>
+    </section>
+  </div>
+
+  <div class="bottom">
+    <section class="panel launch ops-panel">
+      <header class="panel-head">
+        <div><h2>起降管理</h2><span class="sub" id="opsModeLabel">托管 · 自动排序</span></div>
+        <div class="seg" id="opsModeSeg">
+          <button data-opsmode="auto" class="active">托管</button>
+          <button data-opsmode="manual">手动</button>
+        </div>
+      </header>
+      <div class="ops-panel-body">
+        <div class="queues">
+          <div class="queue-col">
+            <h3>机库 <span id="hangarCount">0</span></h3>
+            <div class="queue-list" id="queueHangar"></div>
+          </div>
+          <div class="queue-col">
+            <h3>甲板待命 <span id="deckCount">0</span></h3>
+            <div class="queue-list" id="queueDeck"></div>
+          </div>
+          <div class="queue-col">
+            <h3>进近 / 回收 <span id="airCount">0</span></h3>
+            <div class="queue-list" id="queueAir"></div>
+          </div>
+        </div>
+        <div class="launch-compact">
+          <div class="seg" id="modeSeg">
+            <button data-mode="steam" class="active">蒸汽</button>
+            <button data-mode="emals">电磁</button>
+          </div>
+          <div class="launch-readouts">
+            <div><span>末端</span><b id="endSpeed">—</b></div>
+            <div><span>峰值</span><b id="peakG">—</b></div>
+            <div><span>判定</span><b id="launchText">—</b></div>
+          </div>
+          <div class="launch-sliders">
+            <label>重量 <output id="weightVal">46,000 磅</output>
+              <input id="weight" type="range" min="40000" max="56000" step="500" value="46000">
+            </label>
+            <label>甲板风 <output id="wodVal">27 节</output>
+              <input id="wod" type="range" min="10" max="40" step="1" value="27">
+            </label>
+            <label><span id="driveLabel">压力</span> <output id="driveVal">3,800 PSI</output>
+              <input id="drive" type="range" min="3000" max="5000" step="100" value="3800">
+            </label>
+          </div>
+          <button class="btn primary" id="commitLaunch">提交弹射事件</button>
+          <span class="warn" id="launchWarnings">模型未运行</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel recovery">
+      <header class="panel-head"><h2>回收 / 战备</h2><span class="sub">SQLite 聚合</span></header>
+      <div class="recovery-body">
+        <div class="big-stat">
+          <span>着舰成功率</span>
+          <b id="boardingRate">—</b>
+          <em id="passCounts">暂无进近</em>
+        </div>
+        <div class="recovery-grid">
+          <div><span>战备</span><b id="mcCount">—</b><em id="nmcList">—</em></div>
+          <div><span>活动任务</span><b id="missionCount">—</b><em id="missionList">—</em></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel pipeline">
+      <header class="panel-head"><h2>数据总线</h2><span class="sub">接入 → 规则 → SQLite</span></header>
+      <div class="pipeline-body">
+        <div class="pipe-row">
+          <span class="k">API</span><b class="mono">/api/ops</b>
+          <span class="k">数据库</span><b class="mono" id="dbPath">—</b>
+        </div>
+        <div class="pipe-row">
+          <span class="k">事件</span><b id="dbRows">0</b>
+          <span class="k">弹射</span><b id="dbCats">0</b>
+          <span class="k">SSE</span><b id="sseState">连接中</b>
+        </div>
+        <div class="pipe-generator">
+          <button class="btn" id="fakeToggle">启动伪事件流</button>
+          <label>速率 <input id="fakeRate" type="number" min="0.2" max="10" step="0.2" value="2"></label>
+          <span id="fakeState">已停止</span>
+        </div>
+        <div class="pipe-actions">
+          <button class="btn" id="ingestBall">球叫</button>
+          <button class="btn" id="ingestWaveoff">复飞</button>
+          <span id="pipelineCounts">—</span>
+        </div>
+        <div class="rule-strip" id="ruleStrip"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/ops/console.js?v=20261210n" defer></script>
+</body>
+</html>
