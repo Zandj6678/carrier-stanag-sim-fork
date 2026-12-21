@@ -275,23 +275,87 @@ SSE 流与重复帧回归。
 ## 目录
 
 ```text
+carrier-stanag-sim/
+├── src/carrier_sim/
+│   ├── messages.py            统一内部消息/状态模型
+│   ├── config.py              SimConfig 仿真常量
+│   ├── stanag/                报文头、编解码、CUCS↔VSM 适配
+│   │   ├── constants.py
+│   │   ├── messages.py
+│   │   ├── codec.py
+│   │   └── adapter.py
+│   ├── flight/                dry-run 飞行模型与 CASE I
+│   │   ├── model.py           FlightModel 协议
+│   │   ├── carrier.py         甲板/拦阻索/许可判定
+│   │   ├── pattern.py         CASE I 五边状态机
+│   │   ├── dry_run.py         质点飞行与 LSO
+│   │   └── flightgear.py      FlightGear 文本协议适配
+│   ├── bridge.py              固定步长推进与时间缩放
+│   ├── transport.py           内存/UDP Endpoint
+│   ├── vsm.py / cucs.py       VSM 服务 / CUCS 客户端
+│   ├── scenario.py / demo.py  场景加载 / 回放
+│   ├── ops.py                 SQLite 事件仓 / 规则 / 弹射模型 /
+│   │                          机库-甲板状态机 / 伪事件生成器
+│   ├── web.py                 HTTP/SSE 服务（/ 与 /ops）
+│   ├── webui/                 原飞行仪表盘（HTML/CSS/JS）
+│   ├── opsui/                 /ops 多实体作业控制台（HTML/CSS/JS）
+│   ├── cli.py / __main__.py   命令行入口
+├── tests/                     8 个测试文件（382 例）
+├── scenarios/                 5 个 JSON 场景
+│   ├── nominal_landing.json
+│   ├── go_around.json
+│   ├── bolter.json
+│   ├── catapult_takeoff.json
+│   └── case1_pattern.json
+├── flightgear/                FlightGear generic-protocol XML
+├── docs/
+│   ├── architecture.md        架构说明
+│   ├── CONTRACT*.md           协议 / CASE I / Web 契约
+│   ├── PROJECT_GUIDE.md       完整项目说明书
+│   ├── CODE_APPENDIX.md       全量代码附录
+│   ├── TEAM_PLAN.md           五人分工与 Git 协作
+│   ├── interop/               NATO CAS 公开映射
+│   └── *.png                  控制台截图
+├── data/                      ops.db（本地生成，已 gitignore）
+├── logs/                      场景运行日志
+├── .github/                   PR 模板
+├── pyproject.toml / Makefile
+├── README.md / .gitignore
+```
+
+### 规划中的 Vue + FastAPI 结构
+
+> 当前 `main` 仍是标准库 `web.py` + 原生 JS；以下为 `feature/web-api` 与
+> `feature/ops-ui` 分支的演进目标，尚未合并。
+
+```text
+ops-vue/                       Vue 3 + Vite 前端工程
+├── index.html
+├── vite.config.js
+├── package.json
+└── src/
+    ├── App.vue
+    ├── main.ts
+    ├── composables/useOps.ts     API/SSE/轮询状态
+    ├── components/
+    │   ├── EntityPanel.vue       左：实体列表/控制权
+    │   ├── SceneCanvas.vue       中：Canvas + 3D 场景
+    │   ├── DataPanel.vue         右：实体全量数据
+    │   ├── EventPanel.vue        右：关键事件
+    │   ├── OpsPanel.vue          下：起降管理/队列
+    │   ├── RecoveryPanel.vue     下：回收/战备
+    │   └── PipelinePanel.vue     下：数据总线
+    ├── lib/scene.js              3D 矢量渲染引擎
+    └── styles/console.css
+
 src/carrier_sim/
-  messages.py config.py
-  stanag/        constants messages codec adapter
-  flight/        model carrier dry_run pattern flightgear
-  bridge.py transport.py scenario.py demo.py vsm.py cucs.py
-  ops.py          SQLite 事件仓 / 规则包 / 弹射模型 / 架次状态机 / 遥测 / 指令
-  web.py
-  webui/          index.html style.css app.js（飞行仪表盘）
-  opsui/          index.html console.css console.js（多实体作业控制台）
-  cli.py __main__.py
-tests/           8 个测试文件
-scenarios/       5 个 JSON 场景
-data/            ops.db（首次运行生成）
-docs/            architecture.md flightgear.md dashboard.png
-                 ops-console.png 设计契约
-flightgear/      FlightGear generic-protocol XML
-logs/            各场景运行日志 + sample_run.log
+├── api/                       FastAPI 路由层
+│   ├── app.py                 FastAPI 实例 / lifespan
+│   ├── routes_ops.py          /api/ops/*
+│   ├── routes_dashboard.py    /api/*
+│   ├── schemas.py             Pydantic 请求/响应模型
+│   └── static.py              Vue 构建产物托管
+└── opsui/dist/                Vite 构建输出（由 FastAPI 托管到 /ops）
 ```
 
 ## 已知限制
