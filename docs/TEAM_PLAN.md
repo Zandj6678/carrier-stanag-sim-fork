@@ -92,6 +92,29 @@ chore: 构建/配置
 - 只修改自己负责的模块；跨模块字段先同步接口人
 - 不要提交 `.venv/`、`data/*.db`、`.coverage`、`__pycache__/`（已在 `.gitignore` 中）
 
+## 3.1 队友首次接入
+
+仓库是 **私有仓库**，组长必须先邀请队友（Settings → Collaborators → Add people，权限选 Write；或让队友把 GitHub 用户名发来）。
+
+队友首次操作：
+
+```powershell
+git clone https://github.com/johnleebatecoder/carrier-stanag-sim.git
+cd carrier-stanag-sim
+git config user.name "你的名字"
+git config user.email "你的邮箱"
+git checkout feature/<你的分支>     # 分支已存在远端
+```
+
+第一次 `git push` 时，Git Credential Manager 会弹出浏览器登录自己的 GitHub 账号；**每个人用自己的账号，不要共用组长的 token**。
+
+### Token 失效要不要紧
+
+- 失效的只是本机 `gh` CLI 的旧 token；已通过 `gh auth login` 重新授权，现在可以正常 push。
+- 队友各自登录自己的账号，不受组长 token 影响。
+- 如果以后 token 再失效，只影响命令行 push/pull：重新执行 `gh auth login -h github.com`，或在浏览器弹出登录时重新登录即可，仓库内容不会丢。
+- 当前 token 缺少 `workflow` scope，只限制推送 `.github/workflows/*.yml`，不影响普通代码提交。
+
 ## 4. 五周计划
 
 | 周 | 重点 | 负责 | 里程碑 |
