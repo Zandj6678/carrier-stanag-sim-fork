@@ -28,8 +28,8 @@ CUCS → VSM → 飞行动力学 → 状态回传；核心运行零第三方依�
 
 ## 当前状态速览
 
-- **当前状态基线**：`2c1f883 docs: sync README with fixed demos and new modules`
-  （代码审计修复提交 `475bce0`）。文档后续同步提交以此功能基线为准。
+- **当前状态基线**：功能/文档基线 `2c1f883`（代码审计修复 `475bce0`），
+  CI 添加提交 `07b7c22 Create ci.yml`；本次文档更新提交在其之上。
 - **当前运行形态**：后端为 Python 标准库 `web.py` + `ThreadingHTTPServer`；
   前端为原生 HTML/CSS/JS + Canvas 3D；数据库为 SQLite。
 - **测试结果**：396 个 pytest 用例通过，覆盖率约 88%；
@@ -38,7 +38,8 @@ CUCS → VSM → 飞行动力学 → 状态回传；核心运行零第三方依�
   期间前端操作按钮禁用，后端拒绝手动指令。
 - **尚未开始**：Vue 3 + Vite 和 FastAPI 实际代码迁移（Prompt 与审查清单已就绪）。
 - **GitHub 协作状态**：已邀请 `xun666-777`、`Zandj6678`；`dxm102` 因 GitHub 502
-  暂未发出邀请。自动 CI workflow 尚未加入（当时 token 缺少 `workflow` scope）。
+  暂未发出邀请。自动 CI workflow 已通过 GitHub 网页提交 `07b7c22` 加入
+  （此前命令行 token 缺 `workflow` scope）；本文更新时未核实其首次 Actions 运行结果。
 
 ## 能做什么
 
@@ -356,7 +357,9 @@ carrier-stanag-sim/
 │   └── *.png                  控制台截图
 ├── data/                      ops.db（本地生成，已 gitignore）
 ├── logs/                      场景运行日志
-├── .github/                   PR 模板（CI workflow 尚未入库）
+├── .github/
+│   ├── pull_request_template.md  PR 检查清单
+│   └── workflows/ci.yml       GitHub Actions：push(main)/PR 安装依赖并跑 pytest
 ├── pyproject.toml / Makefile
 ├── README.md / .gitignore
 ```
@@ -383,7 +386,7 @@ carrier-stanag-sim/
 | FastAPI 实际代码迁移 | ⬜ 未开始：`xun666-777` → 分支 `feature/web-api` |
 | Vue 3 + Vite 实际代码迁移 | ⬜ 未开始：`Zandj6678` → 分支 `feature/ops-ui` |
 | GitHub 协作者邀请 | ⚠️ `xun666-777`、`Zandj6678` 已邀请；`dxm102` 因 GitHub 502 未发出，需网络恢复后重试并确认分工 |
-| 自动 CI workflow | ⚠️ 暂未加入：当时 GitHub token 缺 `workflow` scope；`.github/workflows/` 当前无已追踪 workflow |
+| 自动 CI workflow | ✅ 已加入：`.github/workflows/ci.yml`（提交 `07b7c22`，Python 3.13 + pytest，触发于 main push 和 PR）；首次 Actions 运行结果待查看确认 |
 
 ### 两人开工步骤（务必先同步最新 main）
 

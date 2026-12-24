@@ -9,7 +9,7 @@
 
 ### 已完成基线
 
-- 当前交接基线提交：`2c1f883`（README 同步）；上一功能/审计提交为 `475bce0`。
+- 当前交接基线：功能/文档基线 `2c1f883`，代码审计提交 `475bce0`；CI workflow 已于 `07b7c22` 加入。
 - 协议/CUCS/VSM/STANAG 风格报文、飞行仿真/CASE I/LSO/复飞/逃逸/拦阻已完成。
 - SQLite、规则包、弹射模型、事件流水线已完成；`/ops` 多实体控制台和 3D 态势已完成。
 - 固定演示脚本 + 演示 API 已完成：3 个固定脚本只读回放，随机事件展示已移除，固定演示期间操作按钮禁用。
@@ -24,7 +24,7 @@
 | FastAPI 实际代码迁移 | 未开始。`xun666-777` → `feature/web-api`（已邀请） |
 | Vue / `/ops` 实际代码迁移 | 未开始。`Zandj6678` → `feature/ops-ui`（已邀请） |
 | `dxm102` 邀请 | 因 GitHub 502 未发出；网络恢复后重新发送，具体模块分工由组长确认后再分配分支 |
-| 自动 CI workflow | 暂未加入：当时 token 缺 `workflow` scope；仓库目前只有 `.github/pull_request_template.md`，`.github/workflows/` 下无已追踪 workflow |
+| 自动 CI workflow | ✅ 已加入 `.github/workflows/ci.yml`（提交 `07b7c22`：main push 和 PR 触发，Python 3.13 安装 `.[dev]` 后运行 pytest）。此前因 token 缺 `workflow` scope 未通过 git push，后由 GitHub 网页创建；首次 Actions 运行状态待在 Actions 页确认 |
 
 > 当前 `main` 仍是标准库 `web.py` + `ThreadingHTTPServer` 和原生 HTML/CSS/JS + Canvas。
 > Vue 和 FastAPI 目录结构都是迁移目标，不要误以为已经合并。
@@ -145,7 +145,7 @@ chore: 构建/配置
 - 原则上通过 PR 合并，不直接 push `main`。
 - PR 标题写清模块和目的；描述必须包含：改了什么、怎么测试、影响哪些接口、是否更新 README。
 - 至少 1 名其他成员 Review；按 `docs/VUE_FASTAPI_PROMPTS.md` 的审查清单验收。
-- **CI 现状**：自动 workflow 尚未入库，合并前必须在本地跑全量 pytest，并在 PR 描述粘贴结果。workflow 加入后再恢复“CI 通过后才能合并”的硬要求。
+- **CI 现状**：`.github/workflows/ci.yml` 已入库（main push 和 PR 触发）。合并前要求本地全量 pytest 通过、在 PR 描述粘贴结果，并确认 GitHub Actions 检查通过；若首次运行因 runner/依赖网络等原因失败，先排查再合并。
 - 合并方式：Squash and merge 或 Merge commit。
 - 合并顺序建议：先协调 `feature/web-api` 的接口契约和静态目录，再合并 `feature/ops-ui`，避免后端托管路径冲突。Vue 分支在并行开发时保持接口 mock/契约不变，合并前 rebase/merge 最新 `main` 再测一次。
 
@@ -164,7 +164,7 @@ chore: 构建/配置
 - `dxm102` 重邀步骤：GitHub 网络恢复后 → 仓库 **Settings → Collaborators → Add people** → 输入 `dxm102` → 发送邀请，并提醒对方查收邮件/通知接受。不要把个人访问令牌发给他代替邀请。
 - 本机 `gh` CLI 的 keyring token 可能失效或缺 scope；这与仓库内容无关。需要恢复时由本人运行：
   `gh auth login -h github.com` 或 `gh auth refresh -h github.com`。
-- 当前 token 缺少 `workflow` scope 时不能推送 `.github/workflows/*.yml`，但普通代码/文档分支推送不受该 scope 限制。要补 CI workflow，应先给 token 增加 `workflow` 权限（或由有权限的账号在网页端提交 workflow）。
+- 当前 `ci.yml` 是通过 GitHub 网页创建的（因此不受当时命令行 token 缺 `workflow` scope 的限制）。今后若用命令行修改 `.github/workflows/*.yml`，推送凭据仍需具备 `workflow` scope，否则改用有权限的账号在网页端编辑。
 
 ---
 

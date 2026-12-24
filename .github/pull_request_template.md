@@ -4,7 +4,7 @@
 
 ## 怎么测试
 
-<!-- 当前自动 CI workflow 尚未入库，合并前必须在本地跑全量 pytest，并在本栏贴结果。 -->
+<!-- 已配置 GitHub Actions CI（.github/workflows/ci.yml）；同时请在本地跑全量 pytest 并贴结果。 -->
 - [ ] `python -m pytest -q`（原有 396 个基线用例 + 新增用例全部通过）
 - [ ] 前端 JS 改动通过 `node --check`（如涉 Vue 构建，写明 `npm run build`）
 - [ ] 手工验证（写清步骤）

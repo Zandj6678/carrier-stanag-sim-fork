@@ -1,60 +1,61 @@
 # 项目完整代码附录
 
-本文件由脚本从仓库自动生成，包含项目全部源码、前端、测试、场景、配置和 GitHub PR 模板文件（当前未包含 CI workflow）。
+本文件由脚本从仓库自动生成，包含项目全部源码、前端、测试、场景、配置、CI workflow 和 GitHub PR 模板文件。
 说明文档见 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)。
 
 ## 文件清单
 
 1. `.github/pull_request_template.md` (27 行)
-2. `.gitignore` (13 行)
-3. `Makefile` (41 行)
-4. `flightgear/carrier_controls.xml` (52 行)
-5. `flightgear/carrier_state.xml` (85 行)
-6. `pyproject.toml` (43 行)
-7. `scenarios/bolter.json` (9 行)
-8. `scenarios/case1_pattern.json` (10 行)
-9. `scenarios/catapult_takeoff.json` (9 行)
-10. `scenarios/go_around.json` (11 行)
-11. `scenarios/nominal_landing.json` (10 行)
-12. `src/carrier_sim/__init__.py` (3 行)
-13. `src/carrier_sim/__main__.py` (5 行)
-14. `src/carrier_sim/bridge.py` (112 行)
-15. `src/carrier_sim/cli.py` (161 行)
-16. `src/carrier_sim/config.py` (152 行)
-17. `src/carrier_sim/cucs.py` (138 行)
-18. `src/carrier_sim/demo.py` (210 行)
-19. `src/carrier_sim/flight/__init__.py` (39 行)
-20. `src/carrier_sim/flight/carrier.py` (127 行)
-21. `src/carrier_sim/flight/dry_run.py` (896 行)
-22. `src/carrier_sim/flight/flightgear.py` (421 行)
-23. `src/carrier_sim/flight/model.py` (36 行)
-24. `src/carrier_sim/flight/pattern.py` (189 行)
-25. `src/carrier_sim/messages.py` (340 行)
-26. `src/carrier_sim/ops.py` (1295 行)
-27. `src/carrier_sim/ops_demos.py` (410 行)
-28. `src/carrier_sim/opsui/console.css` (366 行)
-29. `src/carrier_sim/opsui/console.js` (2152 行)
-30. `src/carrier_sim/opsui/index.html` (231 行)
-31. `src/carrier_sim/scenario.py` (184 行)
-32. `src/carrier_sim/stanag/__init__.py` (36 行)
-33. `src/carrier_sim/stanag/adapter.py` (317 行)
-34. `src/carrier_sim/stanag/codec.py` (85 行)
-35. `src/carrier_sim/stanag/constants.py` (24 行)
-36. `src/carrier_sim/stanag/messages.py` (154 行)
-37. `src/carrier_sim/transport.py` (176 行)
-38. `src/carrier_sim/vsm.py` (212 行)
-39. `src/carrier_sim/web.py` (1133 行)
-40. `src/carrier_sim/webui/app.js` (1269 行)
-41. `src/carrier_sim/webui/index.html` (175 行)
-42. `src/carrier_sim/webui/style.css` (737 行)
-43. `tests/test_bridge.py` (205 行)
-44. `tests/test_carrier.py` (143 行)
-45. `tests/test_e2e.py` (296 行)
-46. `tests/test_flight.py` (611 行)
-47. `tests/test_ops.py` (837 行)
-48. `tests/test_pattern.py` (608 行)
-49. `tests/test_stanag.py` (690 行)
-50. `tests/test_web.py` (291 行)
+2. `.github/workflows/ci.yml` (19 行)
+3. `.gitignore` (13 行)
+4. `Makefile` (41 行)
+5. `flightgear/carrier_controls.xml` (52 行)
+6. `flightgear/carrier_state.xml` (85 行)
+7. `pyproject.toml` (43 行)
+8. `scenarios/bolter.json` (9 行)
+9. `scenarios/case1_pattern.json` (10 行)
+10. `scenarios/catapult_takeoff.json` (9 行)
+11. `scenarios/go_around.json` (11 行)
+12. `scenarios/nominal_landing.json` (10 行)
+13. `src/carrier_sim/__init__.py` (3 行)
+14. `src/carrier_sim/__main__.py` (5 行)
+15. `src/carrier_sim/bridge.py` (112 行)
+16. `src/carrier_sim/cli.py` (161 行)
+17. `src/carrier_sim/config.py` (152 行)
+18. `src/carrier_sim/cucs.py` (138 行)
+19. `src/carrier_sim/demo.py` (210 行)
+20. `src/carrier_sim/flight/__init__.py` (39 行)
+21. `src/carrier_sim/flight/carrier.py` (127 行)
+22. `src/carrier_sim/flight/dry_run.py` (896 行)
+23. `src/carrier_sim/flight/flightgear.py` (421 行)
+24. `src/carrier_sim/flight/model.py` (36 行)
+25. `src/carrier_sim/flight/pattern.py` (189 行)
+26. `src/carrier_sim/messages.py` (340 行)
+27. `src/carrier_sim/ops.py` (1295 行)
+28. `src/carrier_sim/ops_demos.py` (410 行)
+29. `src/carrier_sim/opsui/console.css` (366 行)
+30. `src/carrier_sim/opsui/console.js` (2152 行)
+31. `src/carrier_sim/opsui/index.html` (231 行)
+32. `src/carrier_sim/scenario.py` (184 行)
+33. `src/carrier_sim/stanag/__init__.py` (36 行)
+34. `src/carrier_sim/stanag/adapter.py` (317 行)
+35. `src/carrier_sim/stanag/codec.py` (85 行)
+36. `src/carrier_sim/stanag/constants.py` (24 行)
+37. `src/carrier_sim/stanag/messages.py` (154 行)
+38. `src/carrier_sim/transport.py` (176 行)
+39. `src/carrier_sim/vsm.py` (212 行)
+40. `src/carrier_sim/web.py` (1133 行)
+41. `src/carrier_sim/webui/app.js` (1269 行)
+42. `src/carrier_sim/webui/index.html` (175 行)
+43. `src/carrier_sim/webui/style.css` (737 行)
+44. `tests/test_bridge.py` (205 行)
+45. `tests/test_carrier.py` (143 行)
+46. `tests/test_e2e.py` (296 行)
+47. `tests/test_flight.py` (611 行)
+48. `tests/test_ops.py` (837 行)
+49. `tests/test_pattern.py` (608 行)
+50. `tests/test_stanag.py` (690 行)
+51. `tests/test_web.py` (291 行)
 
 ## 1. `.github/pull_request_template.md`
 
@@ -65,7 +66,7 @@
 
 ## 怎么测试
 
-<!-- 当前自动 CI workflow 尚未入库，合并前必须在本地跑全量 pytest，并在本栏贴结果。 -->
+<!-- 已配置 GitHub Actions CI（.github/workflows/ci.yml）；同时请在本地跑全量 pytest 并贴结果。 -->
 - [ ] `python -m pytest -q`（原有 396 个基线用例 + 新增用例全部通过）
 - [ ] 前端 JS 改动通过 `node --check`（如涉 Vue 构建，写明 `npm run build`）
 - [ ] 手工验证（写清步骤）
@@ -88,7 +89,31 @@
 - [ ] 已找至少 1 名组员 Review
 ````
 
-## 2. `.gitignore`
+## 2. `.github/workflows/ci.yml`
+
+````markdown
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Test
+        run: python -m pytest -q
+````
+
+## 3. `.gitignore`
 
 ````toml
 .venv/
@@ -106,7 +131,7 @@ data/*.db
 data/*.db-*
 ````
 
-## 3. `Makefile`
+## 4. `Makefile`
 
 ````toml
 PYTHON ?= python
@@ -152,7 +177,7 @@ clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 ````
 
-## 4. `flightgear/carrier_controls.xml`
+## 5. `flightgear/carrier_controls.xml`
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -209,7 +234,7 @@ clean:
 </PropertyList>
 ````
 
-## 5. `flightgear/carrier_state.xml`
+## 6. `flightgear/carrier_state.xml`
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -299,7 +324,7 @@ clean:
 </PropertyList>
 ````
 
-## 6. `pyproject.toml`
+## 7. `pyproject.toml`
 
 ````toml
 [build-system]
@@ -347,7 +372,7 @@ exclude_lines = [
 ]
 ````
 
-## 7. `scenarios/bolter.json`
+## 8. `scenarios/bolter.json`
 
 ````json
 {
@@ -361,7 +386,7 @@ exclude_lines = [
 }
 ````
 
-## 8. `scenarios/case1_pattern.json`
+## 9. `scenarios/case1_pattern.json`
 
 ````json
 {
@@ -376,7 +401,7 @@ exclude_lines = [
 }
 ````
 
-## 9. `scenarios/catapult_takeoff.json`
+## 10. `scenarios/catapult_takeoff.json`
 
 ````json
 {
@@ -390,7 +415,7 @@ exclude_lines = [
 }
 ````
 
-## 10. `scenarios/go_around.json`
+## 11. `scenarios/go_around.json`
 
 ````json
 {
@@ -406,7 +431,7 @@ exclude_lines = [
 }
 ````
 
-## 11. `scenarios/nominal_landing.json`
+## 12. `scenarios/nominal_landing.json`
 
 ````json
 {
@@ -421,7 +446,7 @@ exclude_lines = [
 }
 ````
 
-## 12. `src/carrier_sim/__init__.py`
+## 13. `src/carrier_sim/__init__.py`
 
 ````python
 """Minimal carrier landing / STANAG 4586 / FlightGear verification framework."""
@@ -429,7 +454,7 @@ exclude_lines = [
 __version__ = "0.1.0"
 ````
 
-## 13. `src/carrier_sim/__main__.py`
+## 14. `src/carrier_sim/__main__.py`
 
 ````python
 """``python -m carrier_sim`` entry point."""
@@ -439,7 +464,7 @@ from .cli import main
 raise SystemExit(main())
 ````
 
-## 14. `src/carrier_sim/bridge.py`
+## 15. `src/carrier_sim/bridge.py`
 
 ````python
 """In-process bridge between decoded commands and the flight model.
@@ -556,7 +581,7 @@ class Bridge:
         return merged
 ````
 
-## 15. `src/carrier_sim/cli.py`
+## 16. `src/carrier_sim/cli.py`
 
 ````python
 """Command-line interface: ``demo``, ``vsm`` and ``cucs`` subcommands."""
@@ -722,7 +747,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 __all__ = ["main"]
 ````
 
-## 16. `src/carrier_sim/config.py`
+## 17. `src/carrier_sim/config.py`
 
 ````python
 """Immutable simulation configuration (single source of truth for constants)."""
@@ -879,7 +904,7 @@ class SimConfig:
         return 1.0 / self.telemetry_hz
 ````
 
-## 17. `src/carrier_sim/cucs.py`
+## 18. `src/carrier_sim/cucs.py`
 
 ````python
 """CUCS client: drive a VSM with a scenario over an arbitrary endpoint.
@@ -1022,7 +1047,7 @@ class CucsClient:
 __all__ = ["CucsClient", "CucsResult"]
 ````
 
-## 18. `src/carrier_sim/demo.py`
+## 19. `src/carrier_sim/demo.py`
 
 ````python
 """Offline demo runner: replay a scenario through a :class:`Bridge`.
@@ -1237,7 +1262,7 @@ def _dispatch_due(
 __all__ = ["DemoResult", "classify_outcome", "run_demo"]
 ````
 
-## 19. `src/carrier_sim/flight/__init__.py`
+## 20. `src/carrier_sim/flight/__init__.py`
 
 ````python
 """Flight layer: carrier state, dry-run model and experimental FlightGear glue.
@@ -1281,7 +1306,7 @@ __all__ = [
 ]
 ````
 
-## 20. `src/carrier_sim/flight/carrier.py`
+## 21. `src/carrier_sim/flight/carrier.py`
 
 ````python
 """Carrier deck / landing-clearance state machine.
@@ -1413,7 +1438,7 @@ def _finite(value: float, name: str) -> float:
     return result
 ````
 
-## 21. `src/carrier_sim/flight/dry_run.py`
+## 22. `src/carrier_sim/flight/dry_run.py`
 
 ````python
 """Deterministic dry-run point-mass flight model.
@@ -2314,7 +2339,7 @@ _COMMAND_HANDLERS = {
 }
 ````
 
-## 22. `src/carrier_sim/flight/flightgear.py`
+## 23. `src/carrier_sim/flight/flightgear.py`
 
 ````python
 """Experimental FlightGear bridge (``generic`` text I/O, not binary FGNet).
@@ -2740,7 +2765,7 @@ _FG_HANDLERS = {
 }
 ````
 
-## 23. `src/carrier_sim/flight/model.py`
+## 24. `src/carrier_sim/flight/model.py`
 
 ````python
 """Flight-model contract implemented by the dry-run and FlightGear adapters.
@@ -2781,7 +2806,7 @@ class FlightModel(Protocol):
         """Return the current state, draining accumulated events."""
 ````
 
-## 24. `src/carrier_sim/flight/pattern.py`
+## 25. `src/carrier_sim/flight/pattern.py`
 
 ````python
 """CASE I left-hand landing pattern state machine.
@@ -2975,7 +3000,7 @@ class CaseIPattern:
         )
 ````
 
-## 25. `src/carrier_sim/messages.py`
+## 26. `src/carrier_sim/messages.py`
 
 ````python
 """Unified internal messages shared by the protocol, bridge and flight layers.
@@ -3320,7 +3345,7 @@ def state_from_dict(data: Mapping[str, Any]) -> StateReport:
     )
 ````
 
-## 26. `src/carrier_sim/ops.py`
+## 27. `src/carrier_sim/ops.py`
 
 ````python
 """Operations event store, rules and synthetic event generator (SQLite, stdlib).
@@ -4620,7 +4645,7 @@ class FakeEventGenerator:
             self._stop.wait(1.0 / self.rate)
 ````
 
-## 27. `src/carrier_sim/ops_demos.py`
+## 28. `src/carrier_sim/ops_demos.py`
 
 ````python
 """Deterministic, publicly-modelled carrier operation demos.
@@ -5035,7 +5060,7 @@ def demo_list() -> list[dict[str, str]]:
     ]
 ````
 
-## 28. `src/carrier_sim/opsui/console.css`
+## 29. `src/carrier_sim/opsui/console.css`
 
 ````css
 /* CVN-73 carrier operations console — rebuilt tactical layout. */
@@ -5406,7 +5431,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 }
 ````
 
-## 29. `src/carrier_sim/opsui/console.js`
+## 30. `src/carrier_sim/opsui/console.js`
 
 ````javascript
 /* CVN-73 carrier operations console — multi-entity control + true 3D view.
@@ -7563,7 +7588,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 })();
 ````
 
-## 30. `src/carrier_sim/opsui/index.html`
+## 31. `src/carrier_sim/opsui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -7799,7 +7824,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 </html>
 ````
 
-## 31. `src/carrier_sim/scenario.py`
+## 32. `src/carrier_sim/scenario.py`
 
 ````python
 """Scenario files: named command timelines for the demo and CUCS layers.
@@ -7988,7 +8013,7 @@ def load_scenario(
     return _parse_scenario(raw, path)
 ````
 
-## 32. `src/carrier_sim/stanag/__init__.py`
+## 33. `src/carrier_sim/stanag/__init__.py`
 
 ````python
 """STANAG-inspired envelope, JSON codec and internal-model adapter.
@@ -8029,7 +8054,7 @@ __all__ = [
 ]
 ````
 
-## 33. `src/carrier_sim/stanag/adapter.py`
+## 34. `src/carrier_sim/stanag/adapter.py`
 
 ````python
 """Adapter between the STANAG envelope and the internal message model.
@@ -8351,7 +8376,7 @@ class StanagAdapter:
             raise AdapterError(f"invalid state payload: {exc}") from exc
 ````
 
-## 34. `src/carrier_sim/stanag/codec.py`
+## 35. `src/carrier_sim/stanag/codec.py`
 
 ````python
 """JSON/UTF-8 codec for the STANAG-inspired envelope.
@@ -8441,7 +8466,7 @@ def decode(data: _BytesLike) -> StanagMessage:
     return message
 ````
 
-## 35. `src/carrier_sim/stanag/constants.py`
+## 36. `src/carrier_sim/stanag/constants.py`
 
 ````python
 """Constants for the STANAG-inspired wire format.
@@ -8470,7 +8495,7 @@ class MessageId(IntEnum):
     VEHICLE_STATE = 300
 ````
 
-## 36. `src/carrier_sim/stanag/messages.py`
+## 37. `src/carrier_sim/stanag/messages.py`
 
 ````python
 """STANAG-inspired envelope header and message objects.
@@ -8629,7 +8654,7 @@ class StanagMessage:
         return cls(header=StanagHeader.from_dict(data["header"]), payload=dict(payload))
 ````
 
-## 37. `src/carrier_sim/transport.py`
+## 38. `src/carrier_sim/transport.py`
 
 ````python
 """Async endpoints used to exchange encoded STANAG datagrams.
@@ -8810,7 +8835,7 @@ async def open_udp_endpoint(
     return protocol
 ````
 
-## 38. `src/carrier_sim/vsm.py`
+## 39. `src/carrier_sim/vsm.py`
 
 ````python
 """Vehicle Specific Module: STANAG decoding, command dispatch and telemetry.
@@ -9027,7 +9052,7 @@ class VsmService:
 __all__ = ["VsmService"]
 ````
 
-## 39. `src/carrier_sim/web.py`
+## 40. `src/carrier_sim/web.py`
 
 ````python
 """Local real-time dashboard backend (stdlib HTTP + Server-Sent Events).
@@ -10165,7 +10190,7 @@ __all__ = [
 ]
 ````
 
-## 40. `src/carrier_sim/webui/app.js`
+## 41. `src/carrier_sim/webui/app.js`
 
 ````javascript
 /* Carrier Recovery dashboard — vanilla JS, no dependencies.
@@ -11439,7 +11464,7 @@ __all__ = [
 })();
 ````
 
-## 41. `src/carrier_sim/webui/index.html`
+## 42. `src/carrier_sim/webui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -11619,7 +11644,7 @@ __all__ = [
 </html>
 ````
 
-## 42. `src/carrier_sim/webui/style.css`
+## 43. `src/carrier_sim/webui/style.css`
 
 ````css
 /* Carrier Recovery — Apple-inspired dashboard.
@@ -12361,7 +12386,7 @@ button, select { font: inherit; }
 }
 ````
 
-## 43. `tests/test_bridge.py`
+## 44. `tests/test_bridge.py`
 
 ````python
 """Unit tests for the in-process Bridge.
@@ -12571,7 +12596,7 @@ def test_state_reflects_latest_advance() -> None:
     assert bridge.state.mode is report.mode
 ````
 
-## 44. `tests/test_carrier.py`
+## 45. `tests/test_carrier.py`
 
 ````python
 """Tests for the CarrierOps deck / clearance state machine."""
@@ -12719,7 +12744,7 @@ def test_invalid_inputs(ops: CarrierOps) -> None:
         )
 ````
 
-## 45. `tests/test_e2e.py`
+## 46. `tests/test_e2e.py`
 
 ````python
 """End-to-end tests: VSM + CUCS over in-memory and UDP transports.
@@ -13020,7 +13045,7 @@ def test_telemetry_emitted_per_period_and_events_only_on_first() -> None:
     assert all(state.events == () for state in states[1:])
 ````
 
-## 46. `tests/test_flight.py`
+## 47. `tests/test_flight.py`
 
 ````python
 """Tests for the dry-run flight model and the FlightGear text codec."""
@@ -13636,7 +13661,7 @@ def test_takeoff_after_arrest_uses_catapult_start_and_end_speed() -> None:
     assert report.airspeed >= CFG.catapult_end_speed - 1e-6
 ````
 
-## 47. `tests/test_ops.py`
+## 48. `tests/test_ops.py`
 
 ````python
 """Tests for the SQLite ops store, rules, catapult model and ops web API."""
@@ -14478,7 +14503,7 @@ def test_ops_entities_ignores_newest_state_less_event() -> None:
         assert entity["callsign"] == "VIPER 11"
 ````
 
-## 48. `tests/test_pattern.py`
+## 49. `tests/test_pattern.py`
 
 ````python
 """Tests for the CASE I pattern state machine and the LSO groove procedure."""
@@ -15090,7 +15115,7 @@ def test_lso_power_call_uses_fixed_65_reference() -> None:
     )
 ````
 
-## 49. `tests/test_stanag.py`
+## 50. `tests/test_stanag.py`
 
 ````python
 """Tests for the STANAG-inspired envelope, codec and adapter layer."""
@@ -15785,7 +15810,7 @@ def test_parse_rejects_header_identity_mismatch(adapter: StanagAdapter) -> None:
             method(message)
 ````
 
-## 50. `tests/test_web.py`
+## 51. `tests/test_web.py`
 
 ````python
 """Tests for the stdlib HTTP/SSE dashboard backend."""

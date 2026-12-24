@@ -10,7 +10,7 @@
   - `xun666-777`：`git checkout -b feature/web-api origin/main`
   - `Zandj6678`：`git checkout -b feature/ops-ui origin/main`
   - 若远端分支已存在，先 checkout 该分支并合并/变基最新 `origin/main`，不要重复 `-b`。
-- 当前功能基线：`475bce0`（固定演示与逻辑审计修复），README 同步提交 `2c1f883`。
+- 当前功能基线：`475bce0`（固定演示与逻辑审计修复），README 同步提交 `2c1f883`，CI 添加提交 `07b7c22`（`.github/workflows/ci.yml` 已入库）。开工前务必 pull 最新 `main`。
 - 当前基线测试：396 个 pytest 用例全部通过（约 88% 覆盖率），`node --check` 通过。
 - 共同红线：核心接口路径、状态码、字段与 SSE 语义不变；3 个固定演示只读逻辑保留；
   演示运行期间前端按钮禁用；事件幂等去重、SSE 与轮询同步正常；不要直接 push `main`。
@@ -122,7 +122,7 @@
 - [ ] SSE 不重复、不阻塞事件循环、断开能回收
 - [ ] `/api/ops/fake` 固定演示只读语义和 `/api/ops/demos` 正常
 - [ ] 错误统一返回 `{"ok":false,"error":...}`，不泄露堆栈
-- [ ] 原有 396 个 pytest 基线用例和新增 FastAPI 测试全部通过（总测试数可大于 396）
+- [ ] 原有 396 个 pytest 基线用例和新增 FastAPI 测试全部通过（总测试数可大于 396），GitHub Actions CI 通过
 - [ ] README / 项目说明书已更新
 - [ ] 没有修改核心仿真/数据模块
 
@@ -134,5 +134,5 @@
 - [ ] 轮询不能覆盖较新 SSE 状态
 - [ ] 3D Canvas 性能正常，切换实体正确
 - [ ] 构建产物可被 Python 服务托管
-- [ ] 原有 396 个 pytest 基线用例全部通过；`npm run build` 与 `node --check` 通过
+- [ ] 原有 396 个 pytest 基线用例全部通过；`npm run build` 与 `node --check` 通过；GitHub Actions CI 通过
 - [ ] 没有把 `node_modules`、`.vite` 缓存提交进仓库

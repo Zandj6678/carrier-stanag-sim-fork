@@ -5,9 +5,9 @@
 代码路径：`D:\ClaudeWorkspace\carrier-stanag-sim`
 
 仓库：<https://github.com/johnleebatecoder/carrier-stanag-sim>（私有）  
-当前交接基线：`2c1f883`（代码审计与固定演示基线 `475bce0`）
+当前交接基线：代码/功能基线 `2c1f883`（代码审计与固定演示基线 `475bce0`），CI 添加提交 `07b7c22`
 
-完整代码附录：[CODE_APPENDIX.md](CODE_APPENDIX.md)（收录项目代码/配置/测试/场景文件）
+完整代码附录：[CODE_APPENDIX.md](CODE_APPENDIX.md)（收录项目代码、配置、测试、场景和 CI 文件，共 51 个）
 
 - 五人分工、GitHub 邀请与分支交接：[TEAM_PLAN.md](TEAM_PLAN.md)
 - 固定演示逐事件表：[DEMO_EVENTS.md](DEMO_EVENTS.md)
@@ -41,7 +41,7 @@
 | 前端 | 原生 HTML / CSS / JavaScript / Canvas 2D | 无 CDN、无构建步骤、离线可用 |
 | 3D 渲染 | 自研 Canvas 透视投影 + 画家算法 + 矢量线框 | 航母实体面、飞机线框、目标、FOV 畸变 |
 | 测试 | pytest + pytest-cov | 396 个测试，约 88% 覆盖率 |
-| CI | 暂未启用 | 当时 token 缺 `workflow` scope；`.github/workflows/` 无已追踪 workflow，仅有 PR 模板 |
+| CI | GitHub Actions | `.github/workflows/ci.yml`（提交 `07b7c22`）：main push / PR 触发，Python 3.13 安装 `.[dev]` 并跑 pytest |
 | 工程 | setuptools、venv、Makefile | `pip install -e ".[dev]"` |
 
 ---
@@ -179,7 +179,8 @@ SortieDirector（模型层架次状态机，测试覆盖）
 | `flightgear/carrier_controls.xml` | FG 控制输入 XML 映射 |
 | `pyproject.toml` | 包元数据、pytest/coverage 配置、入口脚本 |
 | `Makefile` | test/cov/demo/demo-all/web/ops/clean |
-| `.github/pull_request_template.md` | PR 检查清单（自动 CI workflow 尚未入库） |
+| `.github/pull_request_template.md` | PR 检查清单 |
+| `.github/workflows/ci.yml` | GitHub Actions 自动测试（Python 3.13 + pytest；首次运行结果待确认） |
 | `docs/TEAM_PLAN.md` | 五人分工、分支、五周计划 |
 | `docs/architecture.md` | 架构细节 |
 | `docs/CONTRACT*.md` | 实现契约 |
@@ -446,7 +447,7 @@ D:\anaconad\python.exe -m venv .venv
 
 ## 10. 完整代码位置
 
-- 所有源码、前端、测试、场景、配置和 PR 模板的完整内容：**[CODE_APPENDIX.md](CODE_APPENDIX.md)**
+- 所有源码、前端、测试、场景、配置、PR 模板和 CI workflow 的完整内容：**[CODE_APPENDIX.md](CODE_APPENDIX.md)**
 - 架构细节：[architecture.md](architecture.md)
 - 协作分工：[TEAM_PLAN.md](TEAM_PLAN.md)
 - 界面截图：[ops-console.png](ops-console.png)
