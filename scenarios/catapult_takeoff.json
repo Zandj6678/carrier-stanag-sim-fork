@@ -1,0 +1,9 @@
+{
+  "name": "catapult_takeoff",
+  "description": "Catapult launch from the deck, climb out along the deck axis.",
+  "initial": "deck",
+  "duration_s": 90.0,
+  "steps": [
+    {"at": 0.0, "command": "TAKEOFF", "params": {}}
+  ]
+}

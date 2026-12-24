@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/carrier-sim/cas-event.schema.json",
+  "title": "Canonical CAS event (project-derived, not a NATO standard)",
+  "description": "A project-derived canonical CAS event used for simulation, data pipelines and UI. It maps 9-line CAS brief semantics; it is NOT an official APP-11/ADatP-3, Link 16 or VMF specification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "classification",
+    "event",
+    "mission",
+    "participants",
+    "brief",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "classification": {
+      "type": "string",
+      "minLength": 1,
+      "description": "e.g. UNCLASSIFIED // DEMO. Never put controlled content in this template."
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "event_time", "type", "source", "severity"],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "event_time": { "type": "string", "format": "date-time" },
+        "ingest_time": { "type": "string", "format": "date-time" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CAS_REQUEST",
+            "CAS_BRIEF",
+            "CAS_CHECK_IN",
+            "CAS_CLEARED_HOT",
+            "CAS_CLEARED_TO_ENGAGE",
+            "CAS_CONTINUE",
+            "CAS_ABORT",
+            "CAS_BDA",
+            "CAS_END_OF_MISSION"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["FAC", "JTAC", "APP11", "LINK16", "VMF", "STANAG4586", "SIM", "MANUAL"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "caution", "warning", "critical"]
+        }
+      }
+    },
+    "mission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mission_id", "tasking"],
+      "properties": {
+        "mission_id": { "type": "string", "minLength": 1 },
+        "sortie_id": { "type": "string" },
+        "operation": { "type": "string" },
+        "tasking": {
+          "type": "string",
+          "enum": ["CAS", "AI", "STRIKE", "ARMED_RECON", "TANKER", "EW", "SAR"]
+        }
+      }
+    },
+    "participants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fac_callsign", "aircraft_callsign"],
+      "properties": {
+        "fac_callsign": { "type": "string", "minLength": 1 },
+        "aircraft_callsign": { "type": "string", "minLength": 1 },
+        "supported_unit": { "type": "string" },
+        "package": { "type": "string" },
+        "frequency": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primary": { "type": "string" },
+            "backup": { "type": "string" }
+          }
+        }
+      }
+    },
+    "brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ip",
+        "heading_deg",
+        "distance_nm",
+        "target_elevation_ft",
+        "target_description",
+        "target_location",
+        "mark",
+        "friendlies",
+        "egress_heading_deg"
+      ],
+      "properties": {
+        "ip": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "location": { "type": "string" }
+          }
+        },
+        "heading_deg": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+        "distance_nm": { "type": "number", "exclusiveMinimum": 0 },
+        "target_elevation_ft": { "type": "number" },
+        "target_description": { "type": "string", "minLength": 1 },
+        "target_location": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "mgrs": { "type": "string" },
+            "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+            "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+          }
+        },
+        "mark": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["laser", "ir_pointer", "smoke", "wp", "none"]
+            },
+            "code": { "type": "string" },
+            "offset_m": { "type": "number" }
+          }
+        },
+        "friendlies": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "location": { "type": "string" },
+            "distance_m": { "type": "number", "minimum": 0 },
+            "danger_close": { "type": "boolean" }
+          }
+        },
+        "egress_heading_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "remarks": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "control_type": { "type": "integer", "enum": [1, 2, 3] },
+        "clearance": {
+          "type": "string",
+          "enum": ["CLEARED_HOT", "CLEARED_TO_ENGAGE", "CONTINUE", "ABORT"]
+        },
+        "talk_on": { "type": "string" },
+        "restrictions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weapon": { "type": "string" },
+        "ordnance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "quantity"],
+            "properties": {
+              "type": { "type": "string" },
+              "quantity": { "type": "integer", "minimum": 1 },
+              "guided": { "type": "boolean" }
+            }
+          }
+        },
+        "time_on_target": { "type": "string", "format": "date-time" },
+        "time_off_target": { "type": "string", "format": "date-time" },
+        "bda": { "type": "string" },
+        "reattack": { "type": "boolean" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standard", "source_system"],
+      "properties": {
+        "standard": {
+          "type": "string",
+          "enum": [
+            "APP-11/ADatP-3",
+            "Link 16 (STANAG 5516)",
+            "VMF (STANAG 5519)",
+            "STANAG 4586",
+            "PROJECT-CANONICAL"
+          ]
+        },
+        "message_type": { "type": "string" },
+        "message_id": { "type": "string" },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "source_system": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

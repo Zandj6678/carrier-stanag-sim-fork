@@ -1,0 +1,10 @@
+{
+  "name": "case1_pattern",
+  "description": "CASE I left-hand pattern: initial, break, downwind, final, groove with LSO clearance.",
+  "initial": "initial",
+  "duration_s": 190.0,
+  "steps": [
+    {"at": 0.0, "command": "CHECK_IN", "params": {}},
+    {"at": 0.0, "command": "ENTER_PATTERN", "params": {}}
+  ]
+}

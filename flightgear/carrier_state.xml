@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FlightGear generic protocol: ASC output of the 11-field carrier state line.
+
+  Install as $FG_ROOT/Protocol/carrier_state.xml, then launch FlightGear with
+  the generic socket output option:
+    generic=socket,out,10,127.0.0.1,5500,udp,carrier_state
+
+  Field order MUST match carrier_sim/flight/flightgear.py:
+    altitude_ft latitude_deg longitude_deg airspeed_kt vertical_speed_fpm
+    heading_deg pitch_deg roll_deg gear_down flaps_deg throttle
+
+  Notes:
+  - vertical-speed-fps is multiplied by 60 to report feet per minute.
+  - flaps 0..1 is scaled by 30 to match the demo flap schedule (0/30 deg).
+  - gear-down is emitted as an integer 1/0 for this codec.  If your FG
+    version prints true/false, either change the chunk type/property or
+    extend parse_state_line().
+  This file is provided for integration; it has not been validated against a
+  live FlightGear build in this repository.
+-->
+<PropertyList>
+  <output>
+    <line_separator>newline</line_separator>
+    <var_separator>space</var_separator>
+
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/position/altitude-ft</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.9f</format>
+      <node>/position/latitude-deg</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.9f</format>
+      <node>/position/longitude-deg</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/velocities/airspeed-kt</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/velocities/vertical-speed-fps</node>
+      <factor>60</factor>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/orientation/heading-deg</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/orientation/pitch-deg</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/orientation/roll-deg</node>
+    </chunk>
+    <chunk>
+      <type>int</type>
+      <format>%d</format>
+      <node>/controls/gear/gear-down</node>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/controls/flight/flaps</node>
+      <factor>30</factor>
+    </chunk>
+    <chunk>
+      <type>float</type>
+      <format>%.6f</format>
+      <node>/controls/engines/engine/throttle</node>
+    </chunk>
+  </output>
+</PropertyList>

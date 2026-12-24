@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FlightGear generic protocol: ASC input of the 6-field control line.
+
+  Install as $FG_ROOT/Protocol/carrier_controls.xml, then launch FlightGear
+  with the generic socket input option:
+    generic=socket,in,10,127.0.0.1,5501,udp,carrier_controls
+
+  Field order MUST match carrier_sim/flight/flightgear.py:
+    throttle elevator aileron rudder gear_down flaps_deg
+
+  Notes:
+  - flaps_deg is sent in degrees; the factor converts it to the normalized
+    0..1 FG property for the demo's 0/30 deg schedule.  Verify the factor
+    direction for your FG version.
+  - gear_down is sent as 1/0 in an ASCII line and parsed as a bool.
+  - Elevator/aileron/rudder are normalized -1..1.
+  This file is provided for integration; it has not been validated against a
+  live FlightGear build in this repository.
+-->
+<PropertyList>
+  <input>
+    <line_separator>newline</line_separator>
+    <var_separator>space</var_separator>
+
+    <chunk>
+      <type>double</type>
+      <node>/controls/engines/engine/throttle</node>
+    </chunk>
+    <chunk>
+      <type>double</type>
+      <node>/controls/flight/elevator</node>
+    </chunk>
+    <chunk>
+      <type>double</type>
+      <node>/controls/flight/aileron</node>
+    </chunk>
+    <chunk>
+      <type>double</type>
+      <node>/controls/flight/rudder</node>
+    </chunk>
+    <chunk>
+      <type>bool</type>
+      <node>/controls/gear/gear-down</node>
+    </chunk>
+    <chunk>
+      <type>double</type>
+      <node>/controls/flight/flaps</node>
+      <factor>0.0333333</factor>
+    </chunk>
+  </input>
+</PropertyList>
