@@ -38,7 +38,7 @@ from .messages import (
     event_to_dict,
     state_to_dict,
 )
-from .ops import FakeEventGenerator, OpsStore, simulate_catapult
+from .ops import FakeEventGenerator, OpsStore, initial_state, simulate_catapult
 from .scenario import Scenario, ScenarioError, load_scenario
 from .stanag.adapter import StanagAdapter
 
@@ -266,17 +266,25 @@ class DashboardApp:
                 state = (event.get("payload") or {}).get("state")
                 if isinstance(state, dict) and state:
                     latest[aircraft_id] = state
+        aircraft = store.aircraft()
+        pilots = store.pilots()
+        missions = {m["mission_id"]: m for m in store.missions()}
         entities: list[dict[str, Any]] = []
-        for ac in store.aircraft():
-            state = dict(latest.get(ac["aircraft_id"], {}))
+        for index, ac in enumerate(aircraft):
+            pilot = pilots[index % len(pilots)] if pilots else None
+            mission = missions.get(ac.get("next_mission"))
+            state = initial_state(ac, pilot, mission)
+            state.update(latest.get(ac["aircraft_id"], {}))
+            state.setdefault("phase", "DECK")
             entities.append({
                 "aircraft_id": ac["aircraft_id"],
+                "pilot_id": (pilot or {}).get("pilot_id"),
                 "callsign": state.get("callsign") or "—",
                 "type": ac.get("type"),
                 "squadron": ac.get("squadron"),
                 "mission_id": ac.get("next_mission") or "—",
                 "mission_type": state.get("mission_type"),
-                "phase": "DECK",
+                "phase": state.get("phase", "DECK"),
                 "status": ac.get("status"),
                 "retries": 0,
                 "due_in": 0.0,

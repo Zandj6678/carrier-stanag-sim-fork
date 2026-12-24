@@ -221,7 +221,19 @@ This extends the same server; the phase 1 contract above is unchanged.
 - **Telemetry**: each event carries `payload.state` (speed, altitude, VSI,
   glide/lineup error, AoA, G, throttle, fuel, heading, bank, pitch, gear,
   flaps, loadout, damage, clearance, wire); a non-key `TELEMETRY` event keeps
-  the HUD live when no lifecycle event is due.
+  the HUD live when no lifecycle event is due. `initial_state(ac, pilot, mission)`
+  provides the same baseline state for entities before the fake feed starts.
+- **Causal detail**: LSO calls (`LINEUP` / `POWER` / `ON & ON`) and recovery
+  outcomes (`GLIDESLOPE` / `LINEUP` / `DECK FOUL` waveoff reasons, `MISSED WIRES`
+  / `HOOK SKIP` bolter reasons, `ARREST` sink/lineup/grade) derive from the
+  evolving approach state rather than independent random draws. A cleared
+  launch clears `damage` and tops off `fuel_pct`; in-flight telemetry consumes
+  fuel; go-around telemetry climbs and accelerates. Identical seeds reproduce
+  the same event sequence (timestamps/IDs aside).
+- **FastAPI parity**: `tests/test_ops_api_contract.py` asserts the exact
+  JSON/SSE shapes `frontend/src/services/opsApi.js` consumes. Run it against
+  the FastAPI implementation with
+  `OPS_API_BASE=http://127.0.0.1:8000 pytest -q tests/test_ops_api_contract.py`.
 - **UI rule**: the rebuilt console is a multi-entity operator station. The left
   rail lists every aircraft and is the only way the HUD/selected-data panel
   changes aircraft; SSE events never steal the operator's selection. The centre

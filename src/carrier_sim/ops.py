@@ -26,6 +26,7 @@ __all__ = [
     "OpsStore",
     "RULE_VERSION",
     "SortieDirector",
+    "initial_state",
     "simulate_catapult",
 ]
 
@@ -88,6 +89,40 @@ def _as_float(value: Any, default: float) -> float:
     except (TypeError, ValueError):
         return default
     return number if math.isfinite(number) else default
+
+
+def initial_state(
+    ac: dict[str, Any],
+    pilot: dict[str, Any] | None = None,
+    mission: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Baseline telemetry state for an aircraft, before any lifecycle event."""
+
+    damage = ac.get("last_discrepancy")
+    return {
+        "aircraft_type": ac.get("type") or "UNKNOWN",
+        "squadron": ac.get("squadron") or "—",
+        "callsign": (pilot or {}).get("callsign") or "—",
+        "mission_type": (mission or {}).get("type") or "—",
+        "speed_kt": 0.0,
+        "alt_ft": 0.0,
+        "vsi_fpm": 0.0,
+        "glideslope_error_deg": 0.0,
+        "lineup_m": 0.0,
+        "aoa_deg": 0.0,
+        "g": 1.0,
+        "throttle_pct": 0,
+        "fuel_pct": float(ac.get("fuel_pct") or 70.0),
+        "heading_deg": 90.0,
+        "bank_deg": 0.0,
+        "pitch_deg": 0.0,
+        "gear": "DOWN",
+        "flaps": "FULL",
+        "loadout": ac.get("ordnance") or "—",
+        "damage": damage if damage and damage != "-" else "NONE",
+        "clearance": "—",
+        "wire": None,
+    }
 
 
 def simulate_catapult(
@@ -409,7 +444,7 @@ class OpsStore:
             params.append(source.upper())
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY event_time DESC LIMIT ?"
+        sql += " ORDER BY event_time DESC, rowid DESC LIMIT ?"
         params.append(limit)
         rows = self._rows(sql, params)
         for row in rows:
@@ -576,31 +611,7 @@ class SortieDirector:
     def _base_state(
         self, ac: dict[str, Any], pilot: dict[str, Any], mission: dict[str, Any]
     ) -> dict[str, Any]:
-        damage = ac.get("last_discrepancy")
-        return {
-            "aircraft_type": ac.get("type") or "UNKNOWN",
-            "squadron": ac.get("squadron") or "—",
-            "callsign": pilot.get("callsign") or "—",
-            "mission_type": mission.get("type") or "—",
-            "speed_kt": 0.0,
-            "alt_ft": 0.0,
-            "vsi_fpm": 0.0,
-            "glideslope_error_deg": 0.0,
-            "lineup_m": 0.0,
-            "aoa_deg": 0.0,
-            "g": 1.0,
-            "throttle_pct": 0,
-            "fuel_pct": float(ac.get("fuel_pct") or 70.0),
-            "heading_deg": 90.0,
-            "bank_deg": 0.0,
-            "pitch_deg": 0.0,
-            "gear": "DOWN",
-            "flaps": "FULL",
-            "loadout": ac.get("ordnance") or "—",
-            "damage": damage if damage and damage != "-" else "NONE",
-            "clearance": "—",
-            "wire": None,
-        }
+        return initial_state(ac, pilot, mission)
 
     def _set_airborne(self, state: dict[str, Any]) -> None:
         state.update({
@@ -753,6 +764,7 @@ class SortieDirector:
                 "gear": "DOWN",
                 "flaps": "HALF",
                 "clearance": "WAVEOFF",
+                "wire": None,
             })
             sortie["phase"] = "GO_AROUND"
             sortie["retries"] += 1
@@ -819,6 +831,10 @@ class SortieDirector:
                     {"description": description},
                 )
 
+            # A cleared-for-launch aircraft has had its discrepancy rectified
+            # and its tanks topped off for the sortie.
+            state["damage"] = "NONE"
+            state["fuel_pct"] = float(sortie["aircraft"].get("fuel_pct") or 70.0)
             mode = "emals" if self._rng.random() < 0.45 else "steam"
             weight = self._rng.randint(42000, 54000)
             wod = self._rng.randint(18, 32)
@@ -933,10 +949,18 @@ class SortieDirector:
             )
 
         if action == "LSO":
-            call = self._rng.choice(["POWER", "LINEUP", "ON & ON"])
+            glide, lineup, sink = self._approach_cues(state)
+            if lineup > 3.0:
+                call, severity = "LINEUP", "caution"
+            elif glide > 0.25 or sink > 750:
+                call, severity = "POWER", "caution"
+            else:
+                call, severity = "ON & ON", "info"
             self._later(sortie, "OUTCOME", 1.5, 3.0)
             return self._event(
-                sortie, "LSO_CALL", "caution", "LSO", "GROOVE", {"call": call}
+                sortie, "LSO_CALL", severity, "LSO", "GROOVE",
+                {"call": call, "glideslope_error_deg": state.get("glideslope_error_deg"),
+                 "lineup_m": state.get("lineup_m"), "sink_fpm": sink},
             )
 
         if action == "OUTCOME":
@@ -946,19 +970,39 @@ class SortieDirector:
         self._later(sortie, "LAUNCH", 5.0, 10.0)
         return self._telemetry()
 
+    @staticmethod
+    def _approach_cues(state: dict[str, Any]) -> tuple[float, float, float]:
+        """Absolute glideslope error, lineup error and sink rate for LSO calls."""
+
+        return (
+            abs(_as_float(state.get("glideslope_error_deg"), 0.0)),
+            abs(_as_float(state.get("lineup_m"), 0.0)),
+            abs(_as_float(state.get("vsi_fpm"), -700.0)),
+        )
+
     def _outcome(self, sortie: dict[str, Any]) -> dict[str, Any]:
         state = sortie["state"]
-        roll = self._rng.random()
+        glide, lineup, sink = self._approach_cues(state)
         if sortie["retries"] >= 2:
             outcome = "ARREST"
-        elif roll < 0.16:
-            outcome = "WAVEOFF"
-        elif roll < 0.28:
-            outcome = "BOLTER"
         else:
-            outcome = "ARREST"
+            # Deviations raise the chance of a waveoff/bolter; a clean pass
+            # still has a small background probability of a deck foul.
+            risk = 0.08
+            if glide > 0.4 or sink > 780:
+                risk += 0.22
+            if lineup > 3.5:
+                risk += 0.18
+            roll = self._rng.random()
+            if roll < risk * 0.55:
+                outcome = "WAVEOFF"
+            elif roll < risk:
+                outcome = "BOLTER"
+            else:
+                outcome = "ARREST"
 
         if outcome == "WAVEOFF":
+            reason = "GLIDESLOPE" if glide > 0.4 else ("LINEUP" if lineup > 3.5 else "DECK FOUL")
             state.update({
                 "speed_kt": 155.0,
                 "alt_ft": 120.0,
@@ -971,13 +1015,13 @@ class SortieDirector:
                 "gear": "DOWN",
                 "flaps": "HALF",
                 "clearance": "WAVEOFF",
+                "wire": None,
             })
             sortie["phase"] = "GO_AROUND"
             sortie["retries"] += 1
             self._later(sortie, "BALL", 10.0, 18.0)
             return self._event(
-                sortie, "WAVEOFF", "warning", "LSO", "FINAL",
-                {"reason": self._rng.choice(["GLIDESLOPE", "LINEUP", "DECK FOUL"])},
+                sortie, "WAVEOFF", "warning", "LSO", "FINAL", {"reason": reason},
             )
 
         if outcome == "BOLTER":
@@ -993,18 +1037,19 @@ class SortieDirector:
                 "gear": "DOWN",
                 "flaps": "FULL",
                 "clearance": "WAVEOFF",
+                "wire": None,
             })
             sortie["phase"] = "GO_AROUND"
             sortie["retries"] += 1
             self._later(sortie, "BALL", 12.0, 20.0)
             return self._event(
                 sortie, "BOLTER", "warning", "LSO", "TOUCHDOWN",
-                {"reason": self._rng.choice(["MISSED WIRES", "HOOK SKIP"])},
+                {"reason": "MISSED WIRES" if sink > 760 else "HOOK SKIP"},
             )
 
         wire = self._rng.choice([2, 3, 3, 4])
-        sink = self._rng.randint(620, 820)
-        lineup = round(self._rng.uniform(-4.0, 4.0), 1)
+        sink = int(max(550, min(900, sink)))
+        lineup = round(_as_float(state.get("lineup_m"), 0.0), 1)
         self._set_deck(state, wire=wire)
         sortie["phase"] = "DECK"
         sortie["retries"] = 0
@@ -1055,7 +1100,21 @@ class SortieDirector:
             state["heading_deg"] = 90.0 + self._rng.uniform(-1.0, 1.0)
             state["bank_deg"] = self._rng.uniform(-2.0, 2.0)
             state["pitch_deg"] = round(self._rng.uniform(3.0, 4.5), 1)
-        elif phase in {"AIRBORNE", "MARSHAL", "GO_AROUND"}:
+            state["fuel_pct"] = round(max(8.0, state["fuel_pct"] - self._rng.uniform(0.01, 0.03)), 2)
+        elif phase == "GO_AROUND":
+            # Climb out and accelerate on a go-around instead of an aimless walk.
+            state["alt_ft"] = min(2500.0, state["alt_ft"] + self._rng.uniform(180.0, 420.0))
+            state["speed_kt"] = round(min(260.0, state["speed_kt"] + self._rng.uniform(4.0, 10.0)), 1)
+            state["vsi_fpm"] = float(self._rng.randint(1500, 2600))
+            state["glideslope_error_deg"] = 0.0
+            state["lineup_m"] = 0.0
+            state["aoa_deg"] = round(self._rng.uniform(5.0, 8.0), 1)
+            state["g"] = round(self._rng.uniform(1.0, 1.3), 2)
+            state["heading_deg"] = (state["heading_deg"] + self._rng.uniform(-2.0, 2.0)) % 360
+            state["bank_deg"] = self._rng.uniform(-15.0, 15.0)
+            state["pitch_deg"] = round(self._rng.uniform(6.0, 12.0), 1)
+            state["fuel_pct"] = round(max(8.0, state["fuel_pct"] - self._rng.uniform(0.02, 0.05)), 2)
+        elif phase in {"AIRBORNE", "MARSHAL"}:
             state["alt_ft"] = max(100.0, state["alt_ft"] + self._rng.uniform(-120.0, 120.0))
             state["speed_kt"] = round(
                 min(480.0, max(220.0, state["speed_kt"] + self._rng.uniform(-4.0, 4.0))), 1
@@ -1068,6 +1127,7 @@ class SortieDirector:
             state["heading_deg"] = (state["heading_deg"] + self._rng.uniform(-2.0, 2.0)) % 360
             state["bank_deg"] = self._rng.uniform(-25.0, 25.0)
             state["pitch_deg"] = round(self._rng.uniform(-3.0, 6.0), 1)
+            state["fuel_pct"] = round(max(8.0, state["fuel_pct"] - self._rng.uniform(0.03, 0.08)), 2)
         elif phase == "DECK":
             state["speed_kt"] = 0.0
             state["alt_ft"] = 0.0

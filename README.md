@@ -187,6 +187,11 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
   不会直接弹射；弹射 NO-GO、甲板冲突和维修中断也会按因果顺序重排。
   事件类型包括 `CATAPULT_LAUNCH / CHECK_IN / BALL_CALL / LSO_CALL / WAVEOFF /
   BOLTER / ARREST / CAS_BRIEF / DECK_FOUL / MAINT_DISCREPANCY / TELEMETRY`。
+  LSO 呼叫与复飞/逃逸原因由当下下滑道、对正与下沉率决定；放行弹射会清除维修
+  故障并加满燃油，飞行遥测持续耗油，复飞时爬升加速；相同随机种子可复现事件序列。
+- **FastAPI 对接**：`tests/test_ops_api_contract.py` 校验前端实际消费的全部
+  REST/SSE 结构，可直接对 xun 的 FastAPI 服务运行：
+  `OPS_API_BASE=http://127.0.0.1:8000 pytest -q tests/test_ops_api_contract.py`。
 - **弹射模型**：`POST /api/ops/catapult/simulate`，输入蒸汽压力或 EMALS 能量、
   重量、WOD 和 95 m 行程，输出末端速度、峰值 G、GO/NO-GO 与告警。
   **这是演示级简化模型，不是弹射器性能数据。**

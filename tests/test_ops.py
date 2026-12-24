@@ -21,6 +21,7 @@ from carrier_sim.ops import (
     OpsStore,
     RULE_VERSION,
     SortieDirector,
+    initial_state,
     simulate_catapult,
 )
 from carrier_sim.web import create_server
@@ -286,6 +287,155 @@ def test_sortie_director_complete_coherent_cycles(tmp_path: Path) -> None:
         assert key in state
 
 
+def _isolated_sortie(store: OpsStore, seed: int = 5) -> tuple[SortieDirector, dict, list[float]]:
+    """A director whose fleet is parked except for one controllable sortie."""
+
+    now = [0.0]
+    director = SortieDirector(store, random.Random(seed), clock=lambda: now[0])
+    for sortie in director._sorties:
+        sortie["due"] = 1e9
+        sortie["phase"] = "DECK"
+    director._focus = None
+    return director, director._sorties[0], now
+
+
+def test_initial_state_is_complete_and_reusable() -> None:
+    ac = {
+        "aircraft_id": "FA18-112", "type": "F/A-18E", "squadron": "VFA-27",
+        "fuel_pct": 92, "ordnance": "A2A 4x", "last_discrepancy": "Radar BIT",
+    }
+    state = initial_state(ac, {"callsign": "VIPER 11"}, {"type": "STRIKE"})
+    assert state["callsign"] == "VIPER 11"
+    assert state["mission_type"] == "STRIKE"
+    assert state["fuel_pct"] == 92.0
+    assert state["damage"] == "Radar BIT"
+    assert state["gear"] == "DOWN"
+    assert state["wire"] is None
+    assert initial_state({**ac, "last_discrepancy": "-"})["damage"] == "NONE"
+
+
+def test_lso_call_matches_approach_deviation(store: OpsStore) -> None:
+    director, sortie, _ = _isolated_sortie(store)
+    cases = [
+        ({"glideslope_error_deg": -0.5, "lineup_m": 0.5, "vsi_fpm": -820}, "POWER"),
+        ({"glideslope_error_deg": 0.1, "lineup_m": 4.2, "vsi_fpm": -680}, "LINEUP"),
+        ({"glideslope_error_deg": 0.1, "lineup_m": 0.5, "vsi_fpm": -680}, "ON & ON"),
+    ]
+    for cues, expected in cases:
+        sortie["state"].update(cues)
+        sortie["phase"] = "FINAL"
+        sortie["action"] = "LSO"
+        sortie["due"] = 0.0
+        event = director.next_event()
+        assert event["type"] == "LSO_CALL"
+        assert event["payload"]["call"] == expected
+        assert event["payload"]["state"]["phase"] == "FINAL"
+
+
+def test_waveoff_reason_matches_approach_deviation(store: OpsStore) -> None:
+    director, sortie, _ = _isolated_sortie(store)
+    director._rng.random = lambda: 0.0  # force the waveoff branch
+    cases = [
+        ({"glideslope_error_deg": -0.55, "lineup_m": 0.5, "vsi_fpm": -820}, "GLIDESLOPE"),
+        ({"glideslope_error_deg": 0.1, "lineup_m": 4.2, "vsi_fpm": -680}, "LINEUP"),
+        ({"glideslope_error_deg": 0.1, "lineup_m": 0.5, "vsi_fpm": -680}, "DECK FOUL"),
+    ]
+    for cues, expected in cases:
+        sortie["retries"] = 0
+        sortie["state"].update(cues)
+        sortie["phase"] = "FINAL"
+        sortie["action"] = "OUTCOME"
+        sortie["due"] = 0.0
+        event = director.next_event()
+        assert event["type"] == "WAVEOFF"
+        assert event["payload"]["reason"] == expected
+        assert event["payload"]["state"]["phase"] == "GO_AROUND"
+        assert event["payload"]["state"]["wire"] is None
+        assert event["payload"]["state"]["vsi_fpm"] > 0
+
+
+def test_arrest_payload_matches_approach_state(store: OpsStore) -> None:
+    director, sortie, _ = _isolated_sortie(store)
+    director._rng.random = lambda: 1.0  # force the arrest branch
+    sortie["state"].update({
+        "glideslope_error_deg": 0.1, "lineup_m": 2.4, "vsi_fpm": -700,
+    })
+    sortie["phase"] = "FINAL"
+    sortie["action"] = "OUTCOME"
+    sortie["due"] = 0.0
+    event = director.next_event()
+    assert event["type"] == "ARREST"
+    assert event["payload"]["wire"] in {2, 3, 4}
+    assert event["payload"]["sink_fpm"] == 700
+    assert event["payload"]["lineup_m"] == 2.4
+    assert event["payload"]["grade"] == "OK"
+    assert event["payload"]["state"]["phase"] == "DECK"
+    assert event["payload"]["state"]["wire"] == event["payload"]["wire"]
+
+
+def test_launch_clears_damage_and_refuels(store: OpsStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "carrier_sim.ops.simulate_catapult",
+        lambda *args, **kwargs: {
+            "mode": "steam", "drive": "3800 PSI", "end_speed_kt": 152.0,
+            "peak_g": 2.4, "decision": "GO", "warnings": [],
+        },
+    )
+    director, sortie, _ = _isolated_sortie(store)
+    director._rng.random = lambda: 1.0  # clear of deck-foul / maintenance rolls
+    seed_fuel = float(sortie["aircraft"]["fuel_pct"])
+    sortie["phase"] = "MAINT"
+    sortie["state"].update({"damage": "HYDRAULIC LEAK", "fuel_pct": 18.0})
+    sortie["action"] = "LAUNCH"
+    sortie["due"] = 0.0
+    event = director.next_event()
+    assert event["type"] == "CATAPULT_LAUNCH"
+    assert event["payload"]["decision"] == "GO"
+    assert event["payload"]["state"]["damage"] == "NONE"
+    assert event["payload"]["state"]["fuel_pct"] == seed_fuel
+    assert event["payload"]["state"]["phase"] == "AIRBORNE"
+    assert event["payload"]["state"]["wire"] is None
+
+
+def test_telemetry_consumes_fuel_and_climbs_on_go_around(store: OpsStore) -> None:
+    director, sortie, _ = _isolated_sortie(store)
+    director._focus = sortie
+    sortie["phase"] = "FINAL"
+    sortie["state"].update({"fuel_pct": 80.0, "alt_ft": 380.0})
+    for _ in range(10):
+        director._telemetry()
+    assert 70.0 < sortie["state"]["fuel_pct"] < 80.0
+    assert sortie["state"]["alt_ft"] < 380.0
+
+    sortie["phase"] = "GO_AROUND"
+    sortie["state"].update({"alt_ft": 120.0, "speed_kt": 155.0, "vsi_fpm": 2500.0})
+    event = director._telemetry()
+    assert event["payload"]["state"]["alt_ft"] > 120.0
+    assert event["payload"]["state"]["speed_kt"] > 155.0
+    assert event["payload"]["state"]["vsi_fpm"] > 0
+
+
+def test_same_seed_reproduces_event_sequence(tmp_path: Path) -> None:
+    def sequence(db_path: Path) -> list[tuple]:
+        store = OpsStore(db_path)
+        now = [0.0]
+        director = SortieDirector(store, random.Random(11), clock=lambda: now[0])
+        try:
+            events = []
+            for _ in range(120):
+                now[0] += 1.0
+                event = director.next_event()
+                events.append((
+                    event["type"], event["aircraft_id"], event["phase"],
+                    event["payload"].get("reason"), event["payload"].get("call"),
+                ))
+            return events
+        finally:
+            store.close()
+
+    assert sequence(tmp_path / "a.db") == sequence(tmp_path / "b.db")
+
+
 # ------------------------------------------------------------------ web tests
 def _request(
     port: int, method: str, path: str, body: dict | bytes | None = None
@@ -420,6 +570,9 @@ def test_ops_entities_endpoint_without_feed() -> None:
         assert data["running"] is False
         assert len(data["entities"]) == 10
         assert {"aircraft_id", "callsign", "phase", "state"} <= set(data["entities"][0])
+        assert data["entities"][0]["callsign"] != "—"
+        assert data["entities"][0]["state"]["aircraft_type"]
+        assert data["entities"][0]["state"]["fuel_pct"] > 0
 
 
 def test_ops_command_requires_running_feed() -> None:
