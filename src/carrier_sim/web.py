@@ -158,6 +158,7 @@ class DashboardApp:
 
         self._ops_store: OpsStore | None = None
         self._ops_lock = threading.Lock()
+        self._fake_lock = threading.RLock()
         self._fake: FakeEventGenerator | None = None
         self._ops_clients: set[_SseClient] = set()
 
@@ -226,30 +227,39 @@ class DashboardApp:
         }
 
     def fake_status(self) -> dict[str, Any]:
-        fake = self._fake
-        return {
-            "running": bool(fake and fake.running),
-            "rate": round(fake.rate, 2) if fake else 0.0,
-        }
+        with self._fake_lock:
+            fake = self._fake
+            return {
+                "running": bool(fake and fake.running),
+                "rate": round(fake.rate, 2) if fake else 0.0,
+            }
 
     def start_fake(self, rate: float = 2.0, seed: int = 7) -> dict[str, Any]:
         if isinstance(rate, bool) or not isinstance(rate, (int, float)):
             raise WebError("rate must be a number")
         rate = max(0.1, min(20.0, float(rate)))
-        self.stop_fake()
-        # The store's own subscriber broadcasts committed events; passing an
-        # on_event callback here would emit every frame twice.
-        fake = FakeEventGenerator(self.ops(), seed=int(seed), rate=rate)
-        self._fake = fake
-        fake.start()
-        return self.fake_status()
+        if isinstance(seed, bool):
+            raise WebError("seed must be an integer")
+        try:
+            seed_int = int(seed)
+        except (TypeError, ValueError) as exc:
+            raise WebError("seed must be an integer") from exc
+        with self._fake_lock:
+            self.stop_fake()
+            # The store's own subscriber broadcasts committed events; passing an
+            # on_event callback here would emit every frame twice.
+            fake = FakeEventGenerator(self.ops(), seed=seed_int, rate=rate)
+            self._fake = fake
+            fake.start()
+            return self.fake_status()
 
     def stop_fake(self) -> dict[str, Any]:
-        fake = self._fake
-        if fake is not None:
-            fake.stop()
-            self._fake = None
-        return self.fake_status()
+        with self._fake_lock:
+            fake = self._fake
+            if fake is not None:
+                fake.stop()
+                self._fake = None
+            return self.fake_status()
 
     def ingest_ops_event(self, raw: dict[str, Any]) -> dict[str, Any]:
         return self.ops().ingest(raw)
@@ -281,7 +291,8 @@ class DashboardApp:
                 "squadron": ac.get("squadron"),
                 "mission_id": ac.get("next_mission") or "—",
                 "mission_type": state.get("mission_type"),
-                "phase": "DECK",
+                "phase": state.get("phase") or "DECK",
+                "action": state.get("action") or "",
                 "status": ac.get("status"),
                 "retries": 0,
                 "due_in": 0.0,
@@ -374,6 +385,15 @@ class DashboardApp:
             for report in selected
         ]
         truncated = selected[-1].sim_time < result.final_state.sim_time - 1e-9
+        acks = result.acks
+        if upto is not None:
+            cutoff = float(upto)
+            acks = [
+                ack
+                for ack in acks
+                if 1 <= ack.sequence <= len(scenario.steps)
+                and scenario.steps[ack.sequence - 1].at <= cutoff
+            ]
         return {
             "type": "replay",
             "scenario": _ScenarioInfo(
@@ -385,7 +405,7 @@ class DashboardApp:
             "scenarios": self.scenario_infos(),
             "outcome": None if truncated else result.outcome,
             "reports": reports,
-            "acks": [{"ack": ack_to_dict(ack)} for ack in result.acks],
+            "acks": [{"ack": ack_to_dict(ack)} for ack in acks],
         }
 
     def is_shutdown(self) -> bool:
@@ -555,6 +575,13 @@ class DashboardApp:
                     self._outcome = None
                 self._broadcast(self.meta_frame())
                 return
+
+            tail = bridge.flush()
+            if tail.events:
+                events.extend(tail.events)
+                for event in tail.events:
+                    self._emit_event(event)
+            state = dataclasses.replace(tail, events=())
 
             outcome = classify_outcome(events)
             self._emit_snapshot(state)

@@ -276,3 +276,16 @@ def test_replay_returns_history_and_respects_upto() -> None:
 def test_create_server_rejects_unknown_scenario() -> None:
     with pytest.raises(WebError):
         create_server("127.0.0.1", 0, "not-a-scenario", 20.0)
+
+
+def test_replay_acks_respect_upto_cutoff() -> None:
+    with running_dashboard() as (_app, port):
+        status, _, body = _request(
+            port, "GET", "/api/replay?scenario=go_around&upto=10"
+        )
+        assert status == 200
+        replay = _json(body)
+        assert replay["outcome"] is None
+        commands = [item["ack"]["command"] for item in replay["acks"]]
+        assert "REQUEST_LANDING" in commands
+        assert "GO_AROUND" not in commands

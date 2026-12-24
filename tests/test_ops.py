@@ -670,3 +670,59 @@ def test_ops_stream_emits_meta_and_ingested_event() -> None:
             assert meta["pipeline"]["rule_pack"] == RULE_VERSION
         finally:
             sock.close()
+
+
+def test_director_seed_actions_are_handled_and_forced_launches_are_spaced(
+    tmp_path: Path,
+) -> None:
+    store = OpsStore(tmp_path / "ops.db")
+    now = [0.0]
+    director = SortieDirector(store, random.Random(5), clock=lambda: now[0])
+    try:
+        initial = director.snapshot_entities()
+        assert all(item.get("action") != "BALL_CALL" for item in initial)
+
+        director.set_auto_ops(False)
+        deck = [item for item in director.snapshot_entities()
+                if item["phase"] == "DECK"]
+        for item in director.snapshot_entities():
+            if len(deck) >= 2:
+                break
+            if item["phase"] in {"HANGAR", "MAINT"}:
+                director.force_to_deck(item["aircraft_id"])
+                deck = [d for d in director.snapshot_entities()
+                        if d["phase"] == "DECK"]
+        assert len(deck) >= 2
+        assert director.force_launch(deck[0]["aircraft_id"]) is True
+        assert director.force_launch(deck[1]["aircraft_id"]) is True
+        now[0] += 1.0
+        events = [director.next_event() for _ in range(3)]
+        launches = [event for event in events
+                    if event.get("type") == "CATAPULT_LAUNCH"]
+        assert len(launches) == 1
+
+        snap = director.snapshot_entities()
+        queued = [item for item in snap if item.get("action") == "LAUNCH"]
+        if queued:
+            assert director.force_to_hangar(queued[0]["aircraft_id"]) is None
+    finally:
+        store.close()
+
+
+def test_ops_entities_without_feed_keeps_last_known_phase() -> None:
+    with running_ops_dashboard() as (port, _app):
+        raw = {
+            "event_id": "evt-phase-1",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "mission_id": "M-2041",
+            "phase": "AIRBORNE",
+            "payload": {"state": {"phase": "AIRBORNE", "callsign": "VIPER 11"}},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", raw)[0] == 202
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        entity = next(e for e in _json(body)["entities"]
+                      if e["aircraft_id"] == "FA18-112")
+        assert entity["phase"] == "AIRBORNE"

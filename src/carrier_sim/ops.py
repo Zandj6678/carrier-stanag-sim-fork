@@ -561,7 +561,7 @@ class SortieDirector:
                 elif roll < 0.45:
                     # Already in the pattern; no fake launch in this session.
                     phase = "APPROACH"
-                    action = "BALL_CALL"
+                    action = "BALL"
                     due = now + self._rng.uniform(1.0, 8.0)
                     self._set_approach(state)
                 elif roll < 0.60:
@@ -813,6 +813,8 @@ class SortieDirector:
             sortie = self._find_sortie(aircraft_id)
             if sortie is None or sortie["phase"] != "DECK":
                 return None
+            if sortie["action"] == "LAUNCH":
+                return None
             self._set_deck(sortie["state"])
             sortie["state"].update({"gear": "UP", "flaps": "UP"})
             sortie["phase"] = "HANGAR"
@@ -936,6 +938,7 @@ class SortieDirector:
                 if deck_ready < 2:
                     sortie["phase"] = "DECK"
                     self._set_deck(state)
+                    state["damage"] = "NONE"
                     self._later(sortie, "DECK_READY", 1.5, 4.0)
                     return self._event(
                         sortie, "DECK_MOVE", "info", "DECK", "DECK",
@@ -951,6 +954,9 @@ class SortieDirector:
             return self._telemetry()
 
         if action == "LAUNCH":
+            if self._clock() < self._launch_free_at:
+                sortie["due"] = self._launch_free_at
+                return self._telemetry()
             return self._do_launch(sortie)
 
         if action == "CLEAR_DECK":
@@ -1005,7 +1011,7 @@ class SortieDirector:
                 {"marshal_alt_ft": marshal_alt},
             )
 
-        if action == "BALL":
+        if action in {"BALL", "BALL_CALL"}:
             self._set_approach(state)
             glide = round(self._rng.uniform(-0.4, 0.4), 2)
             lineup = round(self._rng.uniform(-5.0, 5.0), 1)

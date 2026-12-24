@@ -552,3 +552,52 @@ def test_fg_model_go_around_and_step() -> None:
     assert model.snapshot().sim_time == pytest.approx(0.5)
     with pytest.raises(ValueError):
         model.step(-0.1)
+
+
+def test_unsupported_guidance_is_rejected_instead_of_silently_ignored() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.SET_HEADING, {"heading_deg": 0})).accepted is False
+    assert model.apply_command(cmd(CommandType.SET_ALTITUDE, {"altitude": 500})).accepted is False
+    assert model.apply_command(cmd(CommandType.NAV_TO, {"x": 1000, "y": 1000})).accepted is False
+    assert model.apply_command(cmd(CommandType.SET_SPEED, {"airspeed": 70})).accepted is True
+
+    deck = fresh("deck")
+    assert deck.apply_command(cmd(CommandType.TAKEOFF)).accepted
+    advance(deck, 5.0)
+    assert deck.mode is Mode.CLIMB
+    assert deck.apply_command(cmd(CommandType.SET_SPEED, {"airspeed": 140})).accepted is False
+    assert deck.apply_command(cmd(CommandType.SET_ALTITUDE, {"altitude": 1000})).accepted is False
+    assert deck.apply_command(cmd(CommandType.NAV_TO, {"x": 100, "y": 100})).accepted is False
+    assert deck.apply_command(cmd(CommandType.SET_HEADING, {"heading_deg": 180})).accepted is True
+
+
+def test_go_around_retracts_gear_and_flaps() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    advance(model, 5.0)
+    assert model.apply_command(cmd(CommandType.GO_AROUND)).accepted
+    _, report = advance(model, 90.0)
+    assert report.mode is Mode.CRUISE
+    assert report.gear_down is False
+    assert report.flaps_deg == pytest.approx(0.0)
+
+
+def test_deck_busy_at_touchdown_forces_bolter() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    model.carrier.set_busy()
+    events, _ = advance(model, 120.0)
+    types = [event.type for event in events]
+    assert EventType.BOLTER in types
+    assert EventType.TOUCHDOWN_ARRESTED not in types
+
+
+def test_takeoff_after_arrest_uses_catapult_start_and_end_speed() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    advance(model, 120.0)
+    assert model.mode is Mode.GROUND
+    assert model.apply_command(cmd(CommandType.TAKEOFF)).accepted
+    _, report = advance(model, 5.0)
+    assert report.mode is Mode.CLIMB
+    assert report.airspeed >= CFG.catapult_end_speed - 1e-6

@@ -1,4 +1,4 @@
-# 项目总说明书
+﻿# 项目总说明书
 
 项目：**CVN-73 航母舰载机起降作业仿真与事件管理系统**
 
@@ -33,7 +33,7 @@
 | Web 服务 | `ThreadingHTTPServer` + REST + SSE | `/` 飞行仪表盘，`/ops` 多实体控制台 |
 | 前端 | 原生 HTML / CSS / JavaScript / Canvas 2D | 无 CDN、无构建步骤、离线可用 |
 | 3D 渲染 | 自研 Canvas 透视投影 + 画家算法 + 矢量线框 | 航母实体面、飞机线框、目标、FOV 畸变 |
-| 测试 | pytest + pytest-cov | 382 个测试，约 88% 覆盖率 |
+| 测试 | pytest + pytest-cov | 389 个测试，约 88% 覆盖率 |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
 | 工程 | setuptools、venv、Makefile | `pip install -e ".[dev]"` |
 
@@ -140,7 +140,7 @@ SortieDirector（每架飞机状态机）
 | `style.css` | Apple 视觉语言 + 局部 Liquid Glass |
 | `app.js` | 运行控制、俯视航迹 Canvas、下滑道/下沉率图表、事件与报文流 |
 
-### 4.4 测试 `tests/`（382 个）
+### 4.4 测试 `tests/`（389 个）
 
 | 文件 | 数量 | 覆盖重点 |
 |---|---:|---|
@@ -372,7 +372,7 @@ HANGAR ──DECK_MOVE(up)──► DECK_READY ──LAUNCH──► AIRBORNE
 
 ## 7. 测试与质量
 
-- 382 个 pytest 用例，覆盖协议、飞行、CASE I、桥接、端到端、Web、Ops、CDO。
+- 389 个 pytest 用例，覆盖协议、飞行、CASE I、桥接、端到端、Web、Ops、CDO。
 - 约 88% 行覆盖率。
 - 回归重点：
   - 复飞/逃逸后禁止直接弹射

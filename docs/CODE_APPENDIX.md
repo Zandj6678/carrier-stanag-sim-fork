@@ -6,55 +6,54 @@
 ## 文件清单
 
 1. `.github/pull_request_template.md` (24 行)
-2. `.github/workflows/ci.yml` (19 行)
-3. `.gitignore` (13 行)
-4. `Makefile` (41 行)
-5. `flightgear/carrier_controls.xml` (52 行)
-6. `flightgear/carrier_state.xml` (85 行)
-7. `pyproject.toml` (43 行)
-8. `scenarios/bolter.json` (9 行)
-9. `scenarios/case1_pattern.json` (10 行)
-10. `scenarios/catapult_takeoff.json` (9 行)
-11. `scenarios/go_around.json` (11 行)
-12. `scenarios/nominal_landing.json` (10 行)
-13. `src/carrier_sim/__init__.py` (3 行)
-14. `src/carrier_sim/__main__.py` (5 行)
-15. `src/carrier_sim/bridge.py` (105 行)
-16. `src/carrier_sim/cli.py` (161 行)
-17. `src/carrier_sim/config.py` (152 行)
-18. `src/carrier_sim/cucs.py` (138 行)
-19. `src/carrier_sim/demo.py` (202 行)
-20. `src/carrier_sim/flight/__init__.py` (39 行)
-21. `src/carrier_sim/flight/carrier.py` (127 行)
-22. `src/carrier_sim/flight/dry_run.py` (869 行)
-23. `src/carrier_sim/flight/flightgear.py` (420 行)
-24. `src/carrier_sim/flight/model.py` (36 行)
-25. `src/carrier_sim/flight/pattern.py` (189 行)
-26. `src/carrier_sim/messages.py` (340 行)
-27. `src/carrier_sim/ops.py` (1237 行)
-28. `src/carrier_sim/opsui/console.css` (366 行)
-29. `src/carrier_sim/opsui/console.js` (2040 行)
-30. `src/carrier_sim/opsui/index.html` (226 行)
-31. `src/carrier_sim/scenario.py` (180 行)
-32. `src/carrier_sim/stanag/__init__.py` (36 行)
-33. `src/carrier_sim/stanag/adapter.py` (300 行)
-34. `src/carrier_sim/stanag/codec.py` (85 行)
-35. `src/carrier_sim/stanag/constants.py` (24 行)
-36. `src/carrier_sim/stanag/messages.py` (154 行)
-37. `src/carrier_sim/transport.py` (176 行)
-38. `src/carrier_sim/vsm.py` (203 行)
-39. `src/carrier_sim/web.py` (1086 行)
-40. `src/carrier_sim/webui/app.js` (1269 行)
-41. `src/carrier_sim/webui/index.html` (175 行)
-42. `src/carrier_sim/webui/style.css` (737 行)
-43. `tests/test_bridge.py` (205 行)
-44. `tests/test_carrier.py` (143 行)
-45. `tests/test_e2e.py` (296 行)
-46. `tests/test_flight.py` (554 行)
-47. `tests/test_ops.py` (672 行)
-48. `tests/test_pattern.py` (608 行)
-49. `tests/test_stanag.py` (673 行)
-50. `tests/test_web.py` (278 行)
+2. `.gitignore` (13 行)
+3. `Makefile` (41 行)
+4. `flightgear/carrier_controls.xml` (52 行)
+5. `flightgear/carrier_state.xml` (85 行)
+6. `pyproject.toml` (43 行)
+7. `scenarios/bolter.json` (9 行)
+8. `scenarios/case1_pattern.json` (10 行)
+9. `scenarios/catapult_takeoff.json` (9 行)
+10. `scenarios/go_around.json` (11 行)
+11. `scenarios/nominal_landing.json` (10 行)
+12. `src/carrier_sim/__init__.py` (3 行)
+13. `src/carrier_sim/__main__.py` (5 行)
+14. `src/carrier_sim/bridge.py` (112 行)
+15. `src/carrier_sim/cli.py` (161 行)
+16. `src/carrier_sim/config.py` (152 行)
+17. `src/carrier_sim/cucs.py` (138 行)
+18. `src/carrier_sim/demo.py` (208 行)
+19. `src/carrier_sim/flight/__init__.py` (39 行)
+20. `src/carrier_sim/flight/carrier.py` (127 行)
+21. `src/carrier_sim/flight/dry_run.py` (903 行)
+22. `src/carrier_sim/flight/flightgear.py` (420 行)
+23. `src/carrier_sim/flight/model.py` (36 行)
+24. `src/carrier_sim/flight/pattern.py` (189 行)
+25. `src/carrier_sim/messages.py` (340 行)
+26. `src/carrier_sim/ops.py` (1243 行)
+27. `src/carrier_sim/opsui/console.css` (366 行)
+28. `src/carrier_sim/opsui/console.js` (2060 行)
+29. `src/carrier_sim/opsui/index.html` (226 行)
+30. `src/carrier_sim/scenario.py` (180 行)
+31. `src/carrier_sim/stanag/__init__.py` (36 行)
+32. `src/carrier_sim/stanag/adapter.py` (300 行)
+33. `src/carrier_sim/stanag/codec.py` (85 行)
+34. `src/carrier_sim/stanag/constants.py` (24 行)
+35. `src/carrier_sim/stanag/messages.py` (154 行)
+36. `src/carrier_sim/transport.py` (176 行)
+37. `src/carrier_sim/vsm.py` (203 行)
+38. `src/carrier_sim/web.py` (1113 行)
+39. `src/carrier_sim/webui/app.js` (1269 行)
+40. `src/carrier_sim/webui/index.html` (175 行)
+41. `src/carrier_sim/webui/style.css` (737 行)
+42. `tests/test_bridge.py` (205 行)
+43. `tests/test_carrier.py` (143 行)
+44. `tests/test_e2e.py` (296 行)
+45. `tests/test_flight.py` (603 行)
+46. `tests/test_ops.py` (728 行)
+47. `tests/test_pattern.py` (608 行)
+48. `tests/test_stanag.py` (673 行)
+49. `tests/test_web.py` (291 行)
 
 ## 1. `.github/pull_request_template.md`
 
@@ -85,31 +84,7 @@
 - [ ] 已找至少 1 名组员 Review
 ````
 
-## 2. `.github/workflows/ci.yml`
-
-````yaml
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install
-        run: python -m pip install -e ".[dev]"
-      - name: Test
-        run: python -m pytest -q
-````
-
-## 3. `.gitignore`
+## 2. `.gitignore`
 
 ````toml
 .venv/
@@ -127,7 +102,7 @@ data/*.db
 data/*.db-*
 ````
 
-## 4. `Makefile`
+## 3. `Makefile`
 
 ````toml
 PYTHON ?= python
@@ -173,7 +148,7 @@ clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 ````
 
-## 5. `flightgear/carrier_controls.xml`
+## 4. `flightgear/carrier_controls.xml`
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -230,7 +205,7 @@ clean:
 </PropertyList>
 ````
 
-## 6. `flightgear/carrier_state.xml`
+## 5. `flightgear/carrier_state.xml`
 
 ````xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -320,7 +295,7 @@ clean:
 </PropertyList>
 ````
 
-## 7. `pyproject.toml`
+## 6. `pyproject.toml`
 
 ````toml
 [build-system]
@@ -368,7 +343,7 @@ exclude_lines = [
 ]
 ````
 
-## 8. `scenarios/bolter.json`
+## 7. `scenarios/bolter.json`
 
 ````json
 {
@@ -382,7 +357,7 @@ exclude_lines = [
 }
 ````
 
-## 9. `scenarios/case1_pattern.json`
+## 8. `scenarios/case1_pattern.json`
 
 ````json
 {
@@ -397,7 +372,7 @@ exclude_lines = [
 }
 ````
 
-## 10. `scenarios/catapult_takeoff.json`
+## 9. `scenarios/catapult_takeoff.json`
 
 ````json
 {
@@ -411,7 +386,7 @@ exclude_lines = [
 }
 ````
 
-## 11. `scenarios/go_around.json`
+## 10. `scenarios/go_around.json`
 
 ````json
 {
@@ -427,7 +402,7 @@ exclude_lines = [
 }
 ````
 
-## 12. `scenarios/nominal_landing.json`
+## 11. `scenarios/nominal_landing.json`
 
 ````json
 {
@@ -442,7 +417,7 @@ exclude_lines = [
 }
 ````
 
-## 13. `src/carrier_sim/__init__.py`
+## 12. `src/carrier_sim/__init__.py`
 
 ````python
 """Minimal carrier landing / STANAG 4586 / FlightGear verification framework."""
@@ -450,7 +425,7 @@ exclude_lines = [
 __version__ = "0.1.0"
 ````
 
-## 14. `src/carrier_sim/__main__.py`
+## 13. `src/carrier_sim/__main__.py`
 
 ````python
 """``python -m carrier_sim`` entry point."""
@@ -460,7 +435,7 @@ from .cli import main
 raise SystemExit(main())
 ````
 
-## 15. `src/carrier_sim/bridge.py`
+## 14. `src/carrier_sim/bridge.py`
 
 ````python
 """In-process bridge between decoded commands and the flight model.
@@ -529,6 +504,13 @@ class Bridge:
 
         return self._model.apply_command(command)
 
+    def flush(self) -> StateReport:
+        """Drain model events/state after out-of-band commands (e.g. final tick)."""
+
+        report = self._model.snapshot()
+        self._state = _strip_events(report)
+        return report
+
     def advance(self, real_dt: float) -> StateReport:
         """Advance by ``real_dt * time_scale`` simulated seconds.
 
@@ -570,7 +552,7 @@ class Bridge:
         return merged
 ````
 
-## 16. `src/carrier_sim/cli.py`
+## 15. `src/carrier_sim/cli.py`
 
 ````python
 """Command-line interface: ``demo``, ``vsm`` and ``cucs`` subcommands."""
@@ -736,7 +718,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 __all__ = ["main"]
 ````
 
-## 17. `src/carrier_sim/config.py`
+## 16. `src/carrier_sim/config.py`
 
 ````python
 """Immutable simulation configuration (single source of truth for constants)."""
@@ -893,7 +875,7 @@ class SimConfig:
         return 1.0 / self.telemetry_hz
 ````
 
-## 18. `src/carrier_sim/cucs.py`
+## 17. `src/carrier_sim/cucs.py`
 
 ````python
 """CUCS client: drive a VSM with a scenario over an arbitrary endpoint.
@@ -1036,7 +1018,7 @@ class CucsClient:
 __all__ = ["CucsClient", "CucsResult"]
 ````
 
-## 19. `src/carrier_sim/demo.py`
+## 18. `src/carrier_sim/demo.py`
 
 ````python
 """Offline demo runner: replay a scenario through a :class:`Bridge`.
@@ -1194,6 +1176,12 @@ def run_demo(
             scenario, step_index, state.sim_time, bridge, emit, acks
         )
 
+    tail = bridge.flush()
+    state = tail
+    for event in tail.events:
+        emit(_format_event(event))
+        events.append(event)
+
     outcome = classify_outcome(events)
     final = state
     emit(
@@ -1243,7 +1231,7 @@ def _dispatch_due(
 __all__ = ["DemoResult", "classify_outcome", "run_demo"]
 ````
 
-## 20. `src/carrier_sim/flight/__init__.py`
+## 19. `src/carrier_sim/flight/__init__.py`
 
 ````python
 """Flight layer: carrier state, dry-run model and experimental FlightGear glue.
@@ -1287,7 +1275,7 @@ __all__ = [
 ]
 ````
 
-## 21. `src/carrier_sim/flight/carrier.py`
+## 20. `src/carrier_sim/flight/carrier.py`
 
 ````python
 """Carrier deck / landing-clearance state machine.
@@ -1419,7 +1407,7 @@ def _finite(value: float, name: str) -> float:
     return result
 ````
 
-## 22. `src/carrier_sim/flight/dry_run.py`
+## 21. `src/carrier_sim/flight/dry_run.py`
 
 ````python
 """Deterministic dry-run point-mass flight model.
@@ -1715,9 +1703,20 @@ class DryRunFlightModel(FlightModel):
     def _cmd_takeoff(self, command: Command) -> CommandAck:
         if self._mode is not Mode.GROUND:
             return self._reject(command, "not on deck")
+        cfg = self.config
         self._mode = Mode.TAKEOFF
         self._throttle = 1.0
-        self._speed_cmd = self.config.catapult_end_speed
+        self._speed_cmd = cfg.catapult_end_speed
+        # A catapult launch starts from the shuttle, not from wherever the
+        # previous rollout stopped on deck.
+        self._x = cfg.deck_x_min + 20.0
+        self._y = 0.0
+        self._altitude = cfg.deck_altitude
+        self._airspeed = 0.0
+        self._ground_speed = 0.0
+        self._heading = 90.0
+        self._flight_path = 0.0
+        self._sink_rate = 0.0
         self._append_event(EventType.CATAPULT_LAUNCH, "catapult")
         return self._ack(command, True, "catapult")
 
@@ -1726,6 +1725,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode in (Mode.CLIMB, Mode.GO_AROUND):
+            return self._reject(command, "climb-out guidance active")
         airspeed = _as_float_param(command.params, "airspeed")
         if airspeed is None or airspeed < 0.0:
             return self._reject(command, "invalid airspeed")
@@ -1737,6 +1738,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode in (Mode.APPROACH, Mode.LANDING):
+            return self._reject(command, "approach guidance active")
         heading = _as_float_param(command.params, "heading_deg")
         if heading is None:
             return self._reject(command, "invalid heading")
@@ -1749,6 +1752,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode is not Mode.CRUISE:
+            return self._reject(command, "altitude guidance active")
         altitude = _as_float_param(command.params, "altitude")
         if altitude is None:
             return self._reject(command, "invalid altitude")
@@ -1760,6 +1765,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode is not Mode.CRUISE:
+            return self._reject(command, "guidance active")
         x = _as_float_param(command.params, "x")
         y = _as_float_param(command.params, "y")
         if x is None or y is None:
@@ -1777,6 +1784,7 @@ class DryRunFlightModel(FlightModel):
         self._flaps = 30.0
         self._speed_cmd = self.config.approach_airspeed
         self._nav_target = None
+        self._heading_cmd = None
         return self._ack(command, True, "accepted")
 
     def _cmd_request_landing(self, command: Command) -> CommandAck:
@@ -1820,6 +1828,7 @@ class DryRunFlightModel(FlightModel):
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
         self._nav_target = None
+        self._heading_cmd = None
         self._pattern = None
         self._append_event(EventType.GO_AROUND_INITIATED, "")
         return self._ack(command, True, "accepted")
@@ -1893,7 +1902,7 @@ class DryRunFlightModel(FlightModel):
         self._sink_rate = 0.0
         self._flight_path = 0.0
         self._altitude = cfg.deck_altitude
-        if self._x >= cfg.deck_x_max:
+        if self._x >= cfg.deck_x_max and self._airspeed >= cfg.catapult_end_speed - 1e-6:
             # Airborne: continue as a climb-out.
             self._mode = Mode.CLIMB
             self._altitude = cfg.deck_altitude
@@ -2106,10 +2115,15 @@ class DryRunFlightModel(FlightModel):
             self._handle_sea_crash()
         elif mode is Mode.CLIMB and self._altitude >= cfg.pattern_altitude:
             self._mode = Mode.CRUISE
+            self._gear_down = False
+            self._flaps = 0.0
         elif mode is Mode.GO_AROUND and self._altitude >= cfg.pattern_altitude:
             self._mode = Mode.CRUISE
-        elif mode is Mode.CLIMB and self._altitude > cfg.deck_altitude + _GEAR_RETRACT_ALT:
             self._gear_down = False
+            self._flaps = 0.0
+        elif mode in (Mode.CLIMB, Mode.GO_AROUND) and self._altitude > cfg.deck_altitude + _GEAR_RETRACT_ALT:
+            self._gear_down = False
+            self._flaps = 0.0
 
         if self._deck_touchdown_suppressed and self._altitude > cfg.deck_altitude + 5.0:
             self._deck_touchdown_suppressed = False
@@ -2125,6 +2139,9 @@ class DryRunFlightModel(FlightModel):
                 self._handle_sea_crash()
             return
 
+        if self.carrier.deck_state is not DeckState.CLEAR:
+            self._bolter("deck busy")
+            return
         if self.carrier.clearance is not Clearance.GRANTED:
             self._bolter("no clearance")
             return
@@ -2166,6 +2183,8 @@ class DryRunFlightModel(FlightModel):
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
         self._sink_rate = 0.0
+        self._heading_cmd = None
+        self._nav_target = None
         self._pattern = None
         self._deck_touchdown_suppressed = True
 
@@ -2196,6 +2215,8 @@ class DryRunFlightModel(FlightModel):
         self.carrier.set_clear()
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
+        self._heading_cmd = None
+        self._nav_target = None
         self._pattern = None
 
     def _pattern_post_step(self) -> None:
@@ -2219,6 +2240,7 @@ class DryRunFlightModel(FlightModel):
             off_lineup = abs(self._y) > _GATE_LINEUP_M
             if (
                 self.carrier.clearance is not Clearance.GRANTED
+                or self.carrier.deck_state is not DeckState.CLEAR
                 or off_glide
                 or off_lineup
             ):
@@ -2293,7 +2315,7 @@ _COMMAND_HANDLERS = {
 }
 ````
 
-## 23. `src/carrier_sim/flight/flightgear.py`
+## 22. `src/carrier_sim/flight/flightgear.py`
 
 ````python
 """Experimental FlightGear bridge (``generic`` text I/O, not binary FGNet).
@@ -2718,7 +2740,7 @@ _FG_HANDLERS = {
 }
 ````
 
-## 24. `src/carrier_sim/flight/model.py`
+## 23. `src/carrier_sim/flight/model.py`
 
 ````python
 """Flight-model contract implemented by the dry-run and FlightGear adapters.
@@ -2759,7 +2781,7 @@ class FlightModel(Protocol):
         """Return the current state, draining accumulated events."""
 ````
 
-## 25. `src/carrier_sim/flight/pattern.py`
+## 24. `src/carrier_sim/flight/pattern.py`
 
 ````python
 """CASE I left-hand landing pattern state machine.
@@ -2953,7 +2975,7 @@ class CaseIPattern:
         )
 ````
 
-## 26. `src/carrier_sim/messages.py`
+## 25. `src/carrier_sim/messages.py`
 
 ````python
 """Unified internal messages shared by the protocol, bridge and flight layers.
@@ -3298,7 +3320,7 @@ def state_from_dict(data: Mapping[str, Any]) -> StateReport:
     )
 ````
 
-## 27. `src/carrier_sim/ops.py`
+## 26. `src/carrier_sim/ops.py`
 
 ````python
 """Operations event store, rules and synthetic event generator (SQLite, stdlib).
@@ -3864,7 +3886,7 @@ class SortieDirector:
                 elif roll < 0.45:
                     # Already in the pattern; no fake launch in this session.
                     phase = "APPROACH"
-                    action = "BALL_CALL"
+                    action = "BALL"
                     due = now + self._rng.uniform(1.0, 8.0)
                     self._set_approach(state)
                 elif roll < 0.60:
@@ -4116,6 +4138,8 @@ class SortieDirector:
             sortie = self._find_sortie(aircraft_id)
             if sortie is None or sortie["phase"] != "DECK":
                 return None
+            if sortie["action"] == "LAUNCH":
+                return None
             self._set_deck(sortie["state"])
             sortie["state"].update({"gear": "UP", "flaps": "UP"})
             sortie["phase"] = "HANGAR"
@@ -4239,6 +4263,7 @@ class SortieDirector:
                 if deck_ready < 2:
                     sortie["phase"] = "DECK"
                     self._set_deck(state)
+                    state["damage"] = "NONE"
                     self._later(sortie, "DECK_READY", 1.5, 4.0)
                     return self._event(
                         sortie, "DECK_MOVE", "info", "DECK", "DECK",
@@ -4254,6 +4279,9 @@ class SortieDirector:
             return self._telemetry()
 
         if action == "LAUNCH":
+            if self._clock() < self._launch_free_at:
+                sortie["due"] = self._launch_free_at
+                return self._telemetry()
             return self._do_launch(sortie)
 
         if action == "CLEAR_DECK":
@@ -4308,7 +4336,7 @@ class SortieDirector:
                 {"marshal_alt_ft": marshal_alt},
             )
 
-        if action == "BALL":
+        if action in {"BALL", "BALL_CALL"}:
             self._set_approach(state)
             glide = round(self._rng.uniform(-0.4, 0.4), 2)
             lineup = round(self._rng.uniform(-5.0, 5.0), 1)
@@ -4540,7 +4568,7 @@ class FakeEventGenerator:
             self._stop.wait(1.0 / self.rate)
 ````
 
-## 28. `src/carrier_sim/opsui/console.css`
+## 27. `src/carrier_sim/opsui/console.css`
 
 ````css
 /* CVN-73 carrier operations console — rebuilt tactical layout. */
@@ -4911,7 +4939,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 }
 ````
 
-## 29. `src/carrier_sim/opsui/console.js`
+## 28. `src/carrier_sim/opsui/console.js`
 
 ````javascript
 /* CVN-73 carrier operations console — multi-entity control + true 3D view.
@@ -4994,6 +5022,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 
   const state = {
     entities: [],
+    entityRevs: {},
     selectedId: null,
     filter: "all",
     authority: "observe",
@@ -5150,10 +5179,12 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     if (state.selectedId && state.entities.some((e) => e.aircraft_id === state.selectedId)) {
       return;
     }
-    const priority = ["FINAL", "APPROACH", "GROOVE", "GO_AROUND", "AIRBORNE", "MARSHAL", "DECK", "MAINT"];
-    const sorted = [...state.entities].sort(
-      (a, b) => priority.indexOf(a.phase) - priority.indexOf(b.phase),
-    );
+    const priority = ["FINAL", "APPROACH", "GROOVE", "GO_AROUND", "AIRBORNE", "MARSHAL", "DECK", "HANGAR", "MAINT"];
+    const rank = (phase) => {
+      const idx = priority.indexOf(phase);
+      return idx < 0 ? priority.length : idx;
+    };
+    const sorted = [...state.entities].sort((a, b) => rank(a.phase) - rank(b.phase));
     state.selectedId = sorted.length ? sorted[0].aircraft_id : null;
   }
 
@@ -5202,9 +5233,17 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
   async function refreshEntities() {
     if (state.refreshing) return;
     state.refreshing = true;
+    const revBefore = { ...(state.entityRevs || {}) };
     try {
       const data = await getJSON("/api/ops/entities");
-      state.entities = data.entities || [];
+      const previous = new Map(state.entities.map((e) => [e.aircraft_id, e]));
+      state.entities = (data.entities || []).map((fresh) => {
+        const id = fresh.aircraft_id;
+        const sseSeen = (state.entityRevs || {})[id] || 0;
+        const sseBefore = revBefore[id] || 0;
+        if (sseSeen > sseBefore && previous.has(id)) return previous.get(id);
+        return fresh;
+      });
       state.opsMode = data.ops_mode || state.opsMode || "auto";
       state.fake = {
         running: Boolean(data.running),
@@ -5271,15 +5310,16 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     const commandApproach = entity
       && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
     const deck = entity && phaseGroup(entity.phase) === "deck";
-    const canMove = entity && ["HANGAR", "MAINT", "DECK"].includes(entity.phase);
+    const launching = entity && entity.action === "LAUNCH";
+    const canMove = entity && ["HANGAR", "MAINT", "DECK"].includes(entity.phase) && !launching;
     const moveEl = $("#cmdMove");
     if (moveEl) {
-      moveEl.textContent = entity && entity.phase === "DECK" ? "送入机库" : "升到甲板";
+      moveEl.textContent = launching ? "弹射排队中" : (entity && entity.phase === "DECK" ? "送入机库" : "升到甲板");
       moveEl.disabled = !(controllable && canMove);
     }
     $("#cmdClear").disabled = !(controllable && commandApproach);
     $("#cmdWaveoff").disabled = !(controllable && commandApproach);
-    $("#cmdLaunch").disabled = !(controllable && deck);
+    $("#cmdLaunch").disabled = !(controllable && deck && !launching);
     $("#dataAuthority").textContent = state.authority === "control" ? "操作权" : "只读";
     $("#commandNote").textContent = state.authority === "control"
       ? (entity ? "已接管：可对选中实体下发作业指令" : "已接管：请选择实体")
@@ -5307,6 +5347,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     chip.textContent = state.authority === "control" ? "操作权" : "观察员";
     chip.className = "chip " + (state.authority === "control" ? "good" : "muted");
     renderSelected();
+    renderOpsPanel();
   }
 
   function renderOpsPanel() {
@@ -5331,8 +5372,8 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     const can = state.authority === "control";
     const row = (entity, buttons) => {
       const st = entity.state || {};
-      const btns = buttons.map(([cmd, text, cls]) => (
-        `<button class="btn ${cls || ""}" data-cmd="${cmd}" data-id="${esc(entity.aircraft_id)}" ${can ? "" : "disabled"}>${text}</button>`
+      const btns = buttons.map(([cmd, text, cls, disabled]) => (
+        `<button class="btn ${cls || ""}" data-cmd="${cmd}" data-id="${esc(entity.aircraft_id)}" ${can && !disabled ? "" : "disabled"}>${text}</button>`
       )).join("");
       return `<div class="queue-row">
         <span class="who"><b>${esc(entity.callsign || "—")}</b><span>${esc(zh(PHASE_ZH, entity.phase))} ${fmt(st.fuel_pct)}%</span></span>
@@ -5347,10 +5388,14 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       (e) => row(e, [["to_deck", e.phase === "MAINT" ? "修复升甲板" : "升甲板"]]),
       "机库为空");
     renderQueue("#queueDeck", deck,
-      (e) => row(e, [["launch", "弹射", "primary"], ["to_hangar", "送机库"]]),
+      (e) => (e.action === "LAUNCH"
+        ? row(e, [["launch", "弹射排队中", "primary", true]])
+        : row(e, [["launch", "弹射", "primary"], ["to_hangar", "送机库"]])),
       "甲板无待命机");
     renderQueue("#queueAir", air,
-      (e) => row(e, [["clear", "许可"], ["waveoff", "复飞", "danger"]]),
+      (e) => (["FINAL", "APPROACH", "GROOVE"].includes(e.phase)
+        ? row(e, [["clear", "许可"], ["waveoff", "复飞", "danger"]])
+        : row(e, [])),
       "无进近飞机");
     for (const button of $$(".queue-row [data-cmd]")) {
       button.addEventListener("click", () => {
@@ -5362,11 +5407,13 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
   async function sendCommand(action, aircraftId) {
     if (state.authority !== "control") { toast("请先接管控制权"); return; }
     const modeAction = action === "auto" || action === "manual";
+    let targetId = aircraftId || "";
     if (!modeAction) {
       const entity = aircraftId
         ? state.entities.find((e) => e.aircraft_id === aircraftId)
         : selectedEntity();
       if (!entity) { toast("请先选择实体"); return; }
+      targetId = entity.aircraft_id;
     }
     const labels = {
       waveoff: "已下令复飞", clear: "已确认许可", launch: "已排入弹射",
@@ -5375,13 +5422,13 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     };
     try {
       const data = await postJSON("/api/ops/command", {
-        aircraft_id: aircraftId || "",
+        aircraft_id: targetId,
         action,
         reason: "CONTROL",
       });
       if (data.ops_mode) state.opsMode = data.ops_mode;
-      const name = aircraftId
-        ? (state.entities.find((e) => e.aircraft_id === aircraftId) || {}).callsign
+      const name = targetId
+        ? (state.entities.find((e) => e.aircraft_id === targetId) || {}).callsign
         : "";
       toast(`${name ? name + " · " : ""}${labels[action] || action}`);
       await refreshEntities();
@@ -5438,6 +5485,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       entity.phase = event.payload.state.phase
         || (event.type === "WAVEOFF" || event.type === "BOLTER" ? "GO_AROUND" : event.phase)
         || entity.phase;
+      state.entityRevs[event.aircraft_id] = (state.entityRevs[event.aircraft_id] || 0) + 1;
       if (event.aircraft_id === state.selectedId) renderSelected();
       renderEntities();
     }
@@ -6956,7 +7004,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 })();
 ````
 
-## 30. `src/carrier_sim/opsui/index.html`
+## 29. `src/carrier_sim/opsui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -7187,7 +7235,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 </html>
 ````
 
-## 31. `src/carrier_sim/scenario.py`
+## 30. `src/carrier_sim/scenario.py`
 
 ````python
 """Scenario files: named command timelines for the demo and CUCS layers.
@@ -7372,7 +7420,7 @@ def load_scenario(
     return _parse_scenario(raw, path)
 ````
 
-## 32. `src/carrier_sim/stanag/__init__.py`
+## 31. `src/carrier_sim/stanag/__init__.py`
 
 ````python
 """STANAG-inspired envelope, JSON codec and internal-model adapter.
@@ -7413,7 +7461,7 @@ __all__ = [
 ]
 ````
 
-## 33. `src/carrier_sim/stanag/adapter.py`
+## 32. `src/carrier_sim/stanag/adapter.py`
 
 ````python
 """Adapter between the STANAG envelope and the internal message model.
@@ -7718,7 +7766,7 @@ class StanagAdapter:
             raise AdapterError(f"invalid state payload: {exc}") from exc
 ````
 
-## 34. `src/carrier_sim/stanag/codec.py`
+## 33. `src/carrier_sim/stanag/codec.py`
 
 ````python
 """JSON/UTF-8 codec for the STANAG-inspired envelope.
@@ -7808,7 +7856,7 @@ def decode(data: _BytesLike) -> StanagMessage:
     return message
 ````
 
-## 35. `src/carrier_sim/stanag/constants.py`
+## 34. `src/carrier_sim/stanag/constants.py`
 
 ````python
 """Constants for the STANAG-inspired wire format.
@@ -7837,7 +7885,7 @@ class MessageId(IntEnum):
     VEHICLE_STATE = 300
 ````
 
-## 36. `src/carrier_sim/stanag/messages.py`
+## 35. `src/carrier_sim/stanag/messages.py`
 
 ````python
 """STANAG-inspired envelope header and message objects.
@@ -7996,7 +8044,7 @@ class StanagMessage:
         return cls(header=StanagHeader.from_dict(data["header"]), payload=dict(payload))
 ````
 
-## 37. `src/carrier_sim/transport.py`
+## 36. `src/carrier_sim/transport.py`
 
 ````python
 """Async endpoints used to exchange encoded STANAG datagrams.
@@ -8177,7 +8225,7 @@ async def open_udp_endpoint(
     return protocol
 ````
 
-## 38. `src/carrier_sim/vsm.py`
+## 37. `src/carrier_sim/vsm.py`
 
 ````python
 """Vehicle Specific Module: STANAG decoding, command dispatch and telemetry.
@@ -8385,7 +8433,7 @@ class VsmService:
 __all__ = ["VsmService"]
 ````
 
-## 39. `src/carrier_sim/web.py`
+## 38. `src/carrier_sim/web.py`
 
 ````python
 """Local real-time dashboard backend (stdlib HTTP + Server-Sent Events).
@@ -8548,6 +8596,7 @@ class DashboardApp:
 
         self._ops_store: OpsStore | None = None
         self._ops_lock = threading.Lock()
+        self._fake_lock = threading.RLock()
         self._fake: FakeEventGenerator | None = None
         self._ops_clients: set[_SseClient] = set()
 
@@ -8616,30 +8665,39 @@ class DashboardApp:
         }
 
     def fake_status(self) -> dict[str, Any]:
-        fake = self._fake
-        return {
-            "running": bool(fake and fake.running),
-            "rate": round(fake.rate, 2) if fake else 0.0,
-        }
+        with self._fake_lock:
+            fake = self._fake
+            return {
+                "running": bool(fake and fake.running),
+                "rate": round(fake.rate, 2) if fake else 0.0,
+            }
 
     def start_fake(self, rate: float = 2.0, seed: int = 7) -> dict[str, Any]:
         if isinstance(rate, bool) or not isinstance(rate, (int, float)):
             raise WebError("rate must be a number")
         rate = max(0.1, min(20.0, float(rate)))
-        self.stop_fake()
-        # The store's own subscriber broadcasts committed events; passing an
-        # on_event callback here would emit every frame twice.
-        fake = FakeEventGenerator(self.ops(), seed=int(seed), rate=rate)
-        self._fake = fake
-        fake.start()
-        return self.fake_status()
+        if isinstance(seed, bool):
+            raise WebError("seed must be an integer")
+        try:
+            seed_int = int(seed)
+        except (TypeError, ValueError) as exc:
+            raise WebError("seed must be an integer") from exc
+        with self._fake_lock:
+            self.stop_fake()
+            # The store's own subscriber broadcasts committed events; passing an
+            # on_event callback here would emit every frame twice.
+            fake = FakeEventGenerator(self.ops(), seed=seed_int, rate=rate)
+            self._fake = fake
+            fake.start()
+            return self.fake_status()
 
     def stop_fake(self) -> dict[str, Any]:
-        fake = self._fake
-        if fake is not None:
-            fake.stop()
-            self._fake = None
-        return self.fake_status()
+        with self._fake_lock:
+            fake = self._fake
+            if fake is not None:
+                fake.stop()
+                self._fake = None
+            return self.fake_status()
 
     def ingest_ops_event(self, raw: dict[str, Any]) -> dict[str, Any]:
         return self.ops().ingest(raw)
@@ -8671,7 +8729,8 @@ class DashboardApp:
                 "squadron": ac.get("squadron"),
                 "mission_id": ac.get("next_mission") or "—",
                 "mission_type": state.get("mission_type"),
-                "phase": "DECK",
+                "phase": state.get("phase") or "DECK",
+                "action": state.get("action") or "",
                 "status": ac.get("status"),
                 "retries": 0,
                 "due_in": 0.0,
@@ -8764,6 +8823,15 @@ class DashboardApp:
             for report in selected
         ]
         truncated = selected[-1].sim_time < result.final_state.sim_time - 1e-9
+        acks = result.acks
+        if upto is not None:
+            cutoff = float(upto)
+            acks = [
+                ack
+                for ack in acks
+                if 1 <= ack.sequence <= len(scenario.steps)
+                and scenario.steps[ack.sequence - 1].at <= cutoff
+            ]
         return {
             "type": "replay",
             "scenario": _ScenarioInfo(
@@ -8775,7 +8843,7 @@ class DashboardApp:
             "scenarios": self.scenario_infos(),
             "outcome": None if truncated else result.outcome,
             "reports": reports,
-            "acks": [{"ack": ack_to_dict(ack)} for ack in result.acks],
+            "acks": [{"ack": ack_to_dict(ack)} for ack in acks],
         }
 
     def is_shutdown(self) -> bool:
@@ -8945,6 +9013,13 @@ class DashboardApp:
                     self._outcome = None
                 self._broadcast(self.meta_frame())
                 return
+
+            tail = bridge.flush()
+            if tail.events:
+                events.extend(tail.events)
+                for event in tail.events:
+                    self._emit_event(event)
+            state = dataclasses.replace(tail, events=())
 
             outcome = classify_outcome(events)
             self._emit_snapshot(state)
@@ -9476,7 +9551,7 @@ __all__ = [
 ]
 ````
 
-## 40. `src/carrier_sim/webui/app.js`
+## 39. `src/carrier_sim/webui/app.js`
 
 ````javascript
 /* Carrier Recovery dashboard — vanilla JS, no dependencies.
@@ -10750,7 +10825,7 @@ __all__ = [
 })();
 ````
 
-## 41. `src/carrier_sim/webui/index.html`
+## 40. `src/carrier_sim/webui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -10930,7 +11005,7 @@ __all__ = [
 </html>
 ````
 
-## 42. `src/carrier_sim/webui/style.css`
+## 41. `src/carrier_sim/webui/style.css`
 
 ````css
 /* Carrier Recovery — Apple-inspired dashboard.
@@ -11672,7 +11747,7 @@ button, select { font: inherit; }
 }
 ````
 
-## 43. `tests/test_bridge.py`
+## 42. `tests/test_bridge.py`
 
 ````python
 """Unit tests for the in-process Bridge.
@@ -11882,7 +11957,7 @@ def test_state_reflects_latest_advance() -> None:
     assert bridge.state.mode is report.mode
 ````
 
-## 44. `tests/test_carrier.py`
+## 43. `tests/test_carrier.py`
 
 ````python
 """Tests for the CarrierOps deck / clearance state machine."""
@@ -12030,7 +12105,7 @@ def test_invalid_inputs(ops: CarrierOps) -> None:
         )
 ````
 
-## 45. `tests/test_e2e.py`
+## 44. `tests/test_e2e.py`
 
 ````python
 """End-to-end tests: VSM + CUCS over in-memory and UDP transports.
@@ -12331,7 +12406,7 @@ def test_telemetry_emitted_per_period_and_events_only_on_first() -> None:
     assert all(state.events == () for state in states[1:])
 ````
 
-## 46. `tests/test_flight.py`
+## 45. `tests/test_flight.py`
 
 ````python
 """Tests for the dry-run flight model and the FlightGear text codec."""
@@ -12888,9 +12963,58 @@ def test_fg_model_go_around_and_step() -> None:
     assert model.snapshot().sim_time == pytest.approx(0.5)
     with pytest.raises(ValueError):
         model.step(-0.1)
+
+
+def test_unsupported_guidance_is_rejected_instead_of_silently_ignored() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.SET_HEADING, {"heading_deg": 0})).accepted is False
+    assert model.apply_command(cmd(CommandType.SET_ALTITUDE, {"altitude": 500})).accepted is False
+    assert model.apply_command(cmd(CommandType.NAV_TO, {"x": 1000, "y": 1000})).accepted is False
+    assert model.apply_command(cmd(CommandType.SET_SPEED, {"airspeed": 70})).accepted is True
+
+    deck = fresh("deck")
+    assert deck.apply_command(cmd(CommandType.TAKEOFF)).accepted
+    advance(deck, 5.0)
+    assert deck.mode is Mode.CLIMB
+    assert deck.apply_command(cmd(CommandType.SET_SPEED, {"airspeed": 140})).accepted is False
+    assert deck.apply_command(cmd(CommandType.SET_ALTITUDE, {"altitude": 1000})).accepted is False
+    assert deck.apply_command(cmd(CommandType.NAV_TO, {"x": 100, "y": 100})).accepted is False
+    assert deck.apply_command(cmd(CommandType.SET_HEADING, {"heading_deg": 180})).accepted is True
+
+
+def test_go_around_retracts_gear_and_flaps() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    advance(model, 5.0)
+    assert model.apply_command(cmd(CommandType.GO_AROUND)).accepted
+    _, report = advance(model, 90.0)
+    assert report.mode is Mode.CRUISE
+    assert report.gear_down is False
+    assert report.flaps_deg == pytest.approx(0.0)
+
+
+def test_deck_busy_at_touchdown_forces_bolter() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    model.carrier.set_busy()
+    events, _ = advance(model, 120.0)
+    types = [event.type for event in events]
+    assert EventType.BOLTER in types
+    assert EventType.TOUCHDOWN_ARRESTED not in types
+
+
+def test_takeoff_after_arrest_uses_catapult_start_and_end_speed() -> None:
+    model = fresh("final")
+    assert model.apply_command(cmd(CommandType.REQUEST_LANDING)).accepted
+    advance(model, 120.0)
+    assert model.mode is Mode.GROUND
+    assert model.apply_command(cmd(CommandType.TAKEOFF)).accepted
+    _, report = advance(model, 5.0)
+    assert report.mode is Mode.CLIMB
+    assert report.airspeed >= CFG.catapult_end_speed - 1e-6
 ````
 
-## 47. `tests/test_ops.py`
+## 46. `tests/test_ops.py`
 
 ````python
 """Tests for the SQLite ops store, rules, catapult model and ops web API."""
@@ -13565,9 +13689,65 @@ def test_ops_stream_emits_meta_and_ingested_event() -> None:
             assert meta["pipeline"]["rule_pack"] == RULE_VERSION
         finally:
             sock.close()
+
+
+def test_director_seed_actions_are_handled_and_forced_launches_are_spaced(
+    tmp_path: Path,
+) -> None:
+    store = OpsStore(tmp_path / "ops.db")
+    now = [0.0]
+    director = SortieDirector(store, random.Random(5), clock=lambda: now[0])
+    try:
+        initial = director.snapshot_entities()
+        assert all(item.get("action") != "BALL_CALL" for item in initial)
+
+        director.set_auto_ops(False)
+        deck = [item for item in director.snapshot_entities()
+                if item["phase"] == "DECK"]
+        for item in director.snapshot_entities():
+            if len(deck) >= 2:
+                break
+            if item["phase"] in {"HANGAR", "MAINT"}:
+                director.force_to_deck(item["aircraft_id"])
+                deck = [d for d in director.snapshot_entities()
+                        if d["phase"] == "DECK"]
+        assert len(deck) >= 2
+        assert director.force_launch(deck[0]["aircraft_id"]) is True
+        assert director.force_launch(deck[1]["aircraft_id"]) is True
+        now[0] += 1.0
+        events = [director.next_event() for _ in range(3)]
+        launches = [event for event in events
+                    if event.get("type") == "CATAPULT_LAUNCH"]
+        assert len(launches) == 1
+
+        snap = director.snapshot_entities()
+        queued = [item for item in snap if item.get("action") == "LAUNCH"]
+        if queued:
+            assert director.force_to_hangar(queued[0]["aircraft_id"]) is None
+    finally:
+        store.close()
+
+
+def test_ops_entities_without_feed_keeps_last_known_phase() -> None:
+    with running_ops_dashboard() as (port, _app):
+        raw = {
+            "event_id": "evt-phase-1",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "mission_id": "M-2041",
+            "phase": "AIRBORNE",
+            "payload": {"state": {"phase": "AIRBORNE", "callsign": "VIPER 11"}},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", raw)[0] == 202
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        entity = next(e for e in _json(body)["entities"]
+                      if e["aircraft_id"] == "FA18-112")
+        assert entity["phase"] == "AIRBORNE"
 ````
 
-## 48. `tests/test_pattern.py`
+## 47. `tests/test_pattern.py`
 
 ````python
 """Tests for the CASE I pattern state machine and the LSO groove procedure."""
@@ -14179,7 +14359,7 @@ def test_lso_power_call_uses_fixed_65_reference() -> None:
     )
 ````
 
-## 49. `tests/test_stanag.py`
+## 48. `tests/test_stanag.py`
 
 ````python
 """Tests for the STANAG-inspired envelope, codec and adapter layer."""
@@ -14857,7 +15037,7 @@ def test_parse_rejects_non_message(adapter: StanagAdapter, method: str) -> None:
         getattr(adapter, method)(make_message().to_dict())
 ````
 
-## 50. `tests/test_web.py`
+## 49. `tests/test_web.py`
 
 ````python
 """Tests for the stdlib HTTP/SSE dashboard backend."""
@@ -15138,4 +15318,17 @@ def test_replay_returns_history_and_respects_upto() -> None:
 def test_create_server_rejects_unknown_scenario() -> None:
     with pytest.raises(WebError):
         create_server("127.0.0.1", 0, "not-a-scenario", 20.0)
+
+
+def test_replay_acks_respect_upto_cutoff() -> None:
+    with running_dashboard() as (_app, port):
+        status, _, body = _request(
+            port, "GET", "/api/replay?scenario=go_around&upto=10"
+        )
+        assert status == 200
+        replay = _json(body)
+        assert replay["outcome"] is None
+        commands = [item["ack"]["command"] for item in replay["acks"]]
+        assert "REQUEST_LANDING" in commands
+        assert "GO_AROUND" not in commands
 ````

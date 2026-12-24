@@ -64,6 +64,13 @@ class Bridge:
 
         return self._model.apply_command(command)
 
+    def flush(self) -> StateReport:
+        """Drain model events/state after out-of-band commands (e.g. final tick)."""
+
+        report = self._model.snapshot()
+        self._state = _strip_events(report)
+        return report
+
     def advance(self, real_dt: float) -> StateReport:
         """Advance by ``real_dt * time_scale`` simulated seconds.
 

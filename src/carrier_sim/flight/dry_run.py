@@ -291,9 +291,20 @@ class DryRunFlightModel(FlightModel):
     def _cmd_takeoff(self, command: Command) -> CommandAck:
         if self._mode is not Mode.GROUND:
             return self._reject(command, "not on deck")
+        cfg = self.config
         self._mode = Mode.TAKEOFF
         self._throttle = 1.0
-        self._speed_cmd = self.config.catapult_end_speed
+        self._speed_cmd = cfg.catapult_end_speed
+        # A catapult launch starts from the shuttle, not from wherever the
+        # previous rollout stopped on deck.
+        self._x = cfg.deck_x_min + 20.0
+        self._y = 0.0
+        self._altitude = cfg.deck_altitude
+        self._airspeed = 0.0
+        self._ground_speed = 0.0
+        self._heading = 90.0
+        self._flight_path = 0.0
+        self._sink_rate = 0.0
         self._append_event(EventType.CATAPULT_LAUNCH, "catapult")
         return self._ack(command, True, "catapult")
 
@@ -302,6 +313,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode in (Mode.CLIMB, Mode.GO_AROUND):
+            return self._reject(command, "climb-out guidance active")
         airspeed = _as_float_param(command.params, "airspeed")
         if airspeed is None or airspeed < 0.0:
             return self._reject(command, "invalid airspeed")
@@ -313,6 +326,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode in (Mode.APPROACH, Mode.LANDING):
+            return self._reject(command, "approach guidance active")
         heading = _as_float_param(command.params, "heading_deg")
         if heading is None:
             return self._reject(command, "invalid heading")
@@ -325,6 +340,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode is not Mode.CRUISE:
+            return self._reject(command, "altitude guidance active")
         altitude = _as_float_param(command.params, "altitude")
         if altitude is None:
             return self._reject(command, "invalid altitude")
@@ -336,6 +353,8 @@ class DryRunFlightModel(FlightModel):
             return self._reject(command, "aircraft on deck")
         if self._mode is Mode.PATTERN:
             return self._reject(command, "pattern active")
+        if self._mode is not Mode.CRUISE:
+            return self._reject(command, "guidance active")
         x = _as_float_param(command.params, "x")
         y = _as_float_param(command.params, "y")
         if x is None or y is None:
@@ -353,6 +372,7 @@ class DryRunFlightModel(FlightModel):
         self._flaps = 30.0
         self._speed_cmd = self.config.approach_airspeed
         self._nav_target = None
+        self._heading_cmd = None
         return self._ack(command, True, "accepted")
 
     def _cmd_request_landing(self, command: Command) -> CommandAck:
@@ -396,6 +416,7 @@ class DryRunFlightModel(FlightModel):
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
         self._nav_target = None
+        self._heading_cmd = None
         self._pattern = None
         self._append_event(EventType.GO_AROUND_INITIATED, "")
         return self._ack(command, True, "accepted")
@@ -469,7 +490,7 @@ class DryRunFlightModel(FlightModel):
         self._sink_rate = 0.0
         self._flight_path = 0.0
         self._altitude = cfg.deck_altitude
-        if self._x >= cfg.deck_x_max:
+        if self._x >= cfg.deck_x_max and self._airspeed >= cfg.catapult_end_speed - 1e-6:
             # Airborne: continue as a climb-out.
             self._mode = Mode.CLIMB
             self._altitude = cfg.deck_altitude
@@ -682,10 +703,15 @@ class DryRunFlightModel(FlightModel):
             self._handle_sea_crash()
         elif mode is Mode.CLIMB and self._altitude >= cfg.pattern_altitude:
             self._mode = Mode.CRUISE
+            self._gear_down = False
+            self._flaps = 0.0
         elif mode is Mode.GO_AROUND and self._altitude >= cfg.pattern_altitude:
             self._mode = Mode.CRUISE
-        elif mode is Mode.CLIMB and self._altitude > cfg.deck_altitude + _GEAR_RETRACT_ALT:
             self._gear_down = False
+            self._flaps = 0.0
+        elif mode in (Mode.CLIMB, Mode.GO_AROUND) and self._altitude > cfg.deck_altitude + _GEAR_RETRACT_ALT:
+            self._gear_down = False
+            self._flaps = 0.0
 
         if self._deck_touchdown_suppressed and self._altitude > cfg.deck_altitude + 5.0:
             self._deck_touchdown_suppressed = False
@@ -701,6 +727,9 @@ class DryRunFlightModel(FlightModel):
                 self._handle_sea_crash()
             return
 
+        if self.carrier.deck_state is not DeckState.CLEAR:
+            self._bolter("deck busy")
+            return
         if self.carrier.clearance is not Clearance.GRANTED:
             self._bolter("no clearance")
             return
@@ -742,6 +771,8 @@ class DryRunFlightModel(FlightModel):
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
         self._sink_rate = 0.0
+        self._heading_cmd = None
+        self._nav_target = None
         self._pattern = None
         self._deck_touchdown_suppressed = True
 
@@ -772,6 +803,8 @@ class DryRunFlightModel(FlightModel):
         self.carrier.set_clear()
         self._speed_cmd = _CLIMB_SPEED
         self._throttle = 1.0
+        self._heading_cmd = None
+        self._nav_target = None
         self._pattern = None
 
     def _pattern_post_step(self) -> None:
@@ -795,6 +828,7 @@ class DryRunFlightModel(FlightModel):
             off_lineup = abs(self._y) > _GATE_LINEUP_M
             if (
                 self.carrier.clearance is not Clearance.GRANTED
+                or self.carrier.deck_state is not DeckState.CLEAR
                 or off_glide
                 or off_lineup
             ):

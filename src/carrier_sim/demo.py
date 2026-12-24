@@ -153,6 +153,12 @@ def run_demo(
             scenario, step_index, state.sim_time, bridge, emit, acks
         )
 
+    tail = bridge.flush()
+    state = tail
+    for event in tail.events:
+        emit(_format_event(event))
+        events.append(event)
+
     outcome = classify_outcome(events)
     final = state
     emit(

@@ -78,6 +78,7 @@
 
   const state = {
     entities: [],
+    entityRevs: {},
     selectedId: null,
     filter: "all",
     authority: "observe",
@@ -234,10 +235,12 @@
     if (state.selectedId && state.entities.some((e) => e.aircraft_id === state.selectedId)) {
       return;
     }
-    const priority = ["FINAL", "APPROACH", "GROOVE", "GO_AROUND", "AIRBORNE", "MARSHAL", "DECK", "MAINT"];
-    const sorted = [...state.entities].sort(
-      (a, b) => priority.indexOf(a.phase) - priority.indexOf(b.phase),
-    );
+    const priority = ["FINAL", "APPROACH", "GROOVE", "GO_AROUND", "AIRBORNE", "MARSHAL", "DECK", "HANGAR", "MAINT"];
+    const rank = (phase) => {
+      const idx = priority.indexOf(phase);
+      return idx < 0 ? priority.length : idx;
+    };
+    const sorted = [...state.entities].sort((a, b) => rank(a.phase) - rank(b.phase));
     state.selectedId = sorted.length ? sorted[0].aircraft_id : null;
   }
 
@@ -286,9 +289,17 @@
   async function refreshEntities() {
     if (state.refreshing) return;
     state.refreshing = true;
+    const revBefore = { ...(state.entityRevs || {}) };
     try {
       const data = await getJSON("/api/ops/entities");
-      state.entities = data.entities || [];
+      const previous = new Map(state.entities.map((e) => [e.aircraft_id, e]));
+      state.entities = (data.entities || []).map((fresh) => {
+        const id = fresh.aircraft_id;
+        const sseSeen = (state.entityRevs || {})[id] || 0;
+        const sseBefore = revBefore[id] || 0;
+        if (sseSeen > sseBefore && previous.has(id)) return previous.get(id);
+        return fresh;
+      });
       state.opsMode = data.ops_mode || state.opsMode || "auto";
       state.fake = {
         running: Boolean(data.running),
@@ -355,15 +366,16 @@
     const commandApproach = entity
       && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
     const deck = entity && phaseGroup(entity.phase) === "deck";
-    const canMove = entity && ["HANGAR", "MAINT", "DECK"].includes(entity.phase);
+    const launching = entity && entity.action === "LAUNCH";
+    const canMove = entity && ["HANGAR", "MAINT", "DECK"].includes(entity.phase) && !launching;
     const moveEl = $("#cmdMove");
     if (moveEl) {
-      moveEl.textContent = entity && entity.phase === "DECK" ? "送入机库" : "升到甲板";
+      moveEl.textContent = launching ? "弹射排队中" : (entity && entity.phase === "DECK" ? "送入机库" : "升到甲板");
       moveEl.disabled = !(controllable && canMove);
     }
     $("#cmdClear").disabled = !(controllable && commandApproach);
     $("#cmdWaveoff").disabled = !(controllable && commandApproach);
-    $("#cmdLaunch").disabled = !(controllable && deck);
+    $("#cmdLaunch").disabled = !(controllable && deck && !launching);
     $("#dataAuthority").textContent = state.authority === "control" ? "操作权" : "只读";
     $("#commandNote").textContent = state.authority === "control"
       ? (entity ? "已接管：可对选中实体下发作业指令" : "已接管：请选择实体")
@@ -391,6 +403,7 @@
     chip.textContent = state.authority === "control" ? "操作权" : "观察员";
     chip.className = "chip " + (state.authority === "control" ? "good" : "muted");
     renderSelected();
+    renderOpsPanel();
   }
 
   function renderOpsPanel() {
@@ -415,8 +428,8 @@
     const can = state.authority === "control";
     const row = (entity, buttons) => {
       const st = entity.state || {};
-      const btns = buttons.map(([cmd, text, cls]) => (
-        `<button class="btn ${cls || ""}" data-cmd="${cmd}" data-id="${esc(entity.aircraft_id)}" ${can ? "" : "disabled"}>${text}</button>`
+      const btns = buttons.map(([cmd, text, cls, disabled]) => (
+        `<button class="btn ${cls || ""}" data-cmd="${cmd}" data-id="${esc(entity.aircraft_id)}" ${can && !disabled ? "" : "disabled"}>${text}</button>`
       )).join("");
       return `<div class="queue-row">
         <span class="who"><b>${esc(entity.callsign || "—")}</b><span>${esc(zh(PHASE_ZH, entity.phase))} ${fmt(st.fuel_pct)}%</span></span>
@@ -431,10 +444,14 @@
       (e) => row(e, [["to_deck", e.phase === "MAINT" ? "修复升甲板" : "升甲板"]]),
       "机库为空");
     renderQueue("#queueDeck", deck,
-      (e) => row(e, [["launch", "弹射", "primary"], ["to_hangar", "送机库"]]),
+      (e) => (e.action === "LAUNCH"
+        ? row(e, [["launch", "弹射排队中", "primary", true]])
+        : row(e, [["launch", "弹射", "primary"], ["to_hangar", "送机库"]])),
       "甲板无待命机");
     renderQueue("#queueAir", air,
-      (e) => row(e, [["clear", "许可"], ["waveoff", "复飞", "danger"]]),
+      (e) => (["FINAL", "APPROACH", "GROOVE"].includes(e.phase)
+        ? row(e, [["clear", "许可"], ["waveoff", "复飞", "danger"]])
+        : row(e, [])),
       "无进近飞机");
     for (const button of $$(".queue-row [data-cmd]")) {
       button.addEventListener("click", () => {
@@ -446,11 +463,13 @@
   async function sendCommand(action, aircraftId) {
     if (state.authority !== "control") { toast("请先接管控制权"); return; }
     const modeAction = action === "auto" || action === "manual";
+    let targetId = aircraftId || "";
     if (!modeAction) {
       const entity = aircraftId
         ? state.entities.find((e) => e.aircraft_id === aircraftId)
         : selectedEntity();
       if (!entity) { toast("请先选择实体"); return; }
+      targetId = entity.aircraft_id;
     }
     const labels = {
       waveoff: "已下令复飞", clear: "已确认许可", launch: "已排入弹射",
@@ -459,13 +478,13 @@
     };
     try {
       const data = await postJSON("/api/ops/command", {
-        aircraft_id: aircraftId || "",
+        aircraft_id: targetId,
         action,
         reason: "CONTROL",
       });
       if (data.ops_mode) state.opsMode = data.ops_mode;
-      const name = aircraftId
-        ? (state.entities.find((e) => e.aircraft_id === aircraftId) || {}).callsign
+      const name = targetId
+        ? (state.entities.find((e) => e.aircraft_id === targetId) || {}).callsign
         : "";
       toast(`${name ? name + " · " : ""}${labels[action] || action}`);
       await refreshEntities();
@@ -522,6 +541,7 @@
       entity.phase = event.payload.state.phase
         || (event.type === "WAVEOFF" || event.type === "BOLTER" ? "GO_AROUND" : event.phase)
         || entity.phase;
+      state.entityRevs[event.aircraft_id] = (state.entityRevs[event.aircraft_id] || 0) + 1;
       if (event.aircraft_id === state.selectedId) renderSelected();
       renderEntities();
     }
