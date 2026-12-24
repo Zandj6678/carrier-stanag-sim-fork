@@ -726,3 +726,32 @@ def test_ops_entities_without_feed_keeps_last_known_phase() -> None:
         entity = next(e for e in _json(body)["entities"]
                       if e["aircraft_id"] == "FA18-112")
         assert entity["phase"] == "AIRBORNE"
+
+
+def test_events_key_only_filters_non_key_events() -> None:
+    with running_ops_dashboard() as (port, _app):
+        waveoff = {
+            "event_id": "evt-key-1",
+            "type": "WAVEOFF",
+            "source": "LSO",
+            "aircraft_id": "FA18-112",
+            "payload": {"reason": "LINEUP"},
+        }
+        check_in = {
+            "event_id": "evt-key-2",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "payload": {},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", waveoff)[0] == 202
+        assert _request(port, "POST", "/api/ops/ingest", check_in)[0] == 202
+
+        status, _, body = _request(port, "GET", "/api/ops/events?key_only=1")
+        assert status == 200
+        types = [event["type"] for event in _json(body)["events"]]
+        assert types == ["WAVEOFF"]
+
+        status, _, body = _request(port, "GET", "/api/ops/events")
+        types = {event["type"] for event in _json(body)["events"]}
+        assert {"WAVEOFF", "CHECK_IN"} <= types

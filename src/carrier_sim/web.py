@@ -274,13 +274,7 @@ class DashboardApp:
                 "entities": fake.snapshot_entities(),
             }
         store = self.ops()
-        latest: dict[str, dict[str, Any]] = {}
-        for event in store.events(limit=500):
-            aircraft_id = event.get("aircraft_id")
-            if aircraft_id and aircraft_id not in latest:
-                state = (event.get("payload") or {}).get("state")
-                if isinstance(state, dict) and state:
-                    latest[aircraft_id] = state
+        latest = store.latest_aircraft_states()
         entities: list[dict[str, Any]] = []
         for ac in store.aircraft():
             state = dict(latest.get(ac["aircraft_id"], {}))
@@ -796,6 +790,7 @@ class _DashboardHandler(BaseHTTPRequestHandler):
                 limit=limit,
                 type_=(query.get("type") or [None])[0],
                 source=(query.get("source") or [None])[0],
+                key_only=(query.get("key_only") or ["0"])[0] in {"1", "true", "yes"},
             )
             self._send_json(200, {"ok": True, "events": events})
             return

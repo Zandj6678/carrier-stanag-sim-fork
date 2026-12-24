@@ -1545,14 +1545,22 @@
         ctx.restore();
       }
 
-      // afterburner vectors
+      // afterburner vectors (rotated with the model, single-engine for F-35)
       const throttle = Number(st.throttle_pct) || 0;
       if (throttle > 78) {
         const length = 4 + (throttle - 78) * 0.35;
-        for (const side of [-0.8, 0.8]) {
-          const a = vec(aircraft.x + side, aircraft.y, aircraft.z + 8.6);
-          const b = vec(aircraft.x + side, aircraft.y, aircraft.z + 8.6 + length);
-          line3D(ctx, a, b, basis, w, h, fov,
+        const singleEngine = String(entity.type || "").toUpperCase().includes("F-35");
+        const sides = singleEngine ? [0] : [-0.8, 0.8];
+        const plumes = sides.map((side) => ({
+          a: vec(side, 0, 8.6),
+          b: vec(side, 0, 8.6 + length),
+          kind: "engine",
+        }));
+        for (const seg of transformSegments(
+          plumes, aircraft, Number(st.bank_deg) || 0,
+          Number(st.pitch_deg) || 0, yaw,
+        )) {
+          line3D(ctx, seg.a, seg.b, basis, w, h, fov,
             { color: "rgba(255,175,80,.8)", width: 1.4, glow: 8, alpha: .9 }, 0.08);
         }
       }
@@ -1602,9 +1610,20 @@
     const history = state.scene.scopeHistory || (state.scene.scopeHistory = []);
     const lineup = Number(st.lineup_m) || 0;
     const glide = Number(st.glideslope_error_deg) || 0;
-    if (entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase)) {
-      history.push({ x: lineup, y: glide });
-      if (history.length > 140) history.shift();
+    const approach = entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
+    const scopeKey = approach ? entity.aircraft_id : null;
+    if (state.scene.scopeKey !== scopeKey) {
+      state.scene.scopeKey = scopeKey;
+      state.scene.scopeLast = null;
+      history.length = 0;
+    }
+    if (approach) {
+      const last = state.scene.scopeLast;
+      if (!last || last.x !== lineup || last.y !== glide) {
+        state.scene.scopeLast = { x: lineup, y: glide };
+        history.push({ x: lineup, y: glide });
+        if (history.length > 140) history.shift();
+      }
     }
     const sw = 236; const sh = 62;
     const sx = w / 2 - sw / 2; const sy = h - 128;
@@ -2004,7 +2023,7 @@
         getJSON("/api/ops/summary"),
         getJSON("/api/ops/pipeline"),
         getJSON("/api/ops/missions"),
-        getJSON("/api/ops/events?limit=80"),
+        getJSON("/api/ops/events?key_only=1&limit=80"),
       ]);
       state.entities = entities.entities || [];
       state.opsMode = entities.ops_mode || "auto";

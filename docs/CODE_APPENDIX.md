@@ -30,19 +30,19 @@
 23. `src/carrier_sim/flight/model.py` (36 行)
 24. `src/carrier_sim/flight/pattern.py` (189 行)
 25. `src/carrier_sim/messages.py` (340 行)
-26. `src/carrier_sim/ops.py` (1243 行)
+26. `src/carrier_sim/ops.py` (1282 行)
 27. `src/carrier_sim/opsui/console.css` (366 行)
-28. `src/carrier_sim/opsui/console.js` (2060 行)
+28. `src/carrier_sim/opsui/console.js` (2079 行)
 29. `src/carrier_sim/opsui/index.html` (226 行)
 30. `src/carrier_sim/scenario.py` (180 行)
 31. `src/carrier_sim/stanag/__init__.py` (36 行)
-32. `src/carrier_sim/stanag/adapter.py` (300 行)
+32. `src/carrier_sim/stanag/adapter.py` (317 行)
 33. `src/carrier_sim/stanag/codec.py` (85 行)
 34. `src/carrier_sim/stanag/constants.py` (24 行)
 35. `src/carrier_sim/stanag/messages.py` (154 行)
 36. `src/carrier_sim/transport.py` (176 行)
 37. `src/carrier_sim/vsm.py` (203 行)
-38. `src/carrier_sim/web.py` (1113 行)
+38. `src/carrier_sim/web.py` (1108 行)
 39. `src/carrier_sim/webui/app.js` (1269 行)
 40. `src/carrier_sim/webui/index.html` (175 行)
 41. `src/carrier_sim/webui/style.css` (737 行)
@@ -50,9 +50,9 @@
 43. `tests/test_carrier.py` (143 行)
 44. `tests/test_e2e.py` (296 行)
 45. `tests/test_flight.py` (603 行)
-46. `tests/test_ops.py` (728 行)
+46. `tests/test_ops.py` (757 行)
 47. `tests/test_pattern.py` (608 行)
-48. `tests/test_stanag.py` (673 行)
+48. `tests/test_stanag.py` (690 行)
 49. `tests/test_web.py` (291 行)
 
 ## 1. `.github/pull_request_template.md`
@@ -3355,6 +3355,17 @@ __all__ = [
 ]
 
 RULE_VERSION = "3.1"
+KEY_EVENT_TYPES = (
+    "ARREST",
+    "WAVEOFF",
+    "BOLTER",
+    "CATAPULT_LAUNCH",
+    "DECK_FOUL",
+    "MAINT_DISCREPANCY",
+    "CAS_BRIEF",
+    "CRASH",
+    "DECK_MOVE",
+)
 _PEAK_FACTOR = 1.08
 _DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "ops.db"
 
@@ -3721,7 +3732,7 @@ class OpsStore:
             return [dict(row) for row in self._conn.execute(sql, tuple(params)).fetchall()]
 
     def events(self, limit: int = 50, type_: str | None = None,
-               source: str | None = None) -> list[dict[str, Any]]:
+               source: str | None = None, key_only: bool = False) -> list[dict[str, Any]]:
         limit = max(1, min(500, int(limit)))
         sql = "SELECT * FROM events"
         clauses: list[str] = []
@@ -3732,6 +3743,10 @@ class OpsStore:
         if source:
             clauses.append("source = ?")
             params.append(source.upper())
+        if key_only:
+            placeholders = ",".join("?" for _ in KEY_EVENT_TYPES)
+            clauses.append(f"type IN ({placeholders})")
+            params.extend(KEY_EVENT_TYPES)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY event_time DESC LIMIT ?"
@@ -3743,6 +3758,30 @@ class OpsStore:
             except json.JSONDecodeError:
                 row["payload"] = {}
         return rows
+
+    def latest_aircraft_states(self) -> dict[str, dict[str, Any]]:
+        """Latest stored state payload for each aircraft (not limited to 500 rows)."""
+        rows = self._rows(
+            """SELECT e.aircraft_id, e.payload
+               FROM events e
+               WHERE e.aircraft_id IS NOT NULL
+                 AND e.rowid = (
+                     SELECT e2.rowid FROM events e2
+                     WHERE e2.aircraft_id = e.aircraft_id
+                     ORDER BY e2.event_time DESC, e2.rowid DESC
+                     LIMIT 1
+                 )"""
+        )
+        latest: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+            state = payload.get("state") if isinstance(payload, dict) else None
+            if isinstance(state, dict) and state:
+                latest[row["aircraft_id"]] = state
+        return latest
 
     def aircraft(self) -> list[dict[str, Any]]:
         return self._rows("SELECT * FROM dim_aircraft ORDER BY aircraft_id")
@@ -6489,14 +6528,22 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
         ctx.restore();
       }
 
-      // afterburner vectors
+      // afterburner vectors (rotated with the model, single-engine for F-35)
       const throttle = Number(st.throttle_pct) || 0;
       if (throttle > 78) {
         const length = 4 + (throttle - 78) * 0.35;
-        for (const side of [-0.8, 0.8]) {
-          const a = vec(aircraft.x + side, aircraft.y, aircraft.z + 8.6);
-          const b = vec(aircraft.x + side, aircraft.y, aircraft.z + 8.6 + length);
-          line3D(ctx, a, b, basis, w, h, fov,
+        const singleEngine = String(entity.type || "").toUpperCase().includes("F-35");
+        const sides = singleEngine ? [0] : [-0.8, 0.8];
+        const plumes = sides.map((side) => ({
+          a: vec(side, 0, 8.6),
+          b: vec(side, 0, 8.6 + length),
+          kind: "engine",
+        }));
+        for (const seg of transformSegments(
+          plumes, aircraft, Number(st.bank_deg) || 0,
+          Number(st.pitch_deg) || 0, yaw,
+        )) {
+          line3D(ctx, seg.a, seg.b, basis, w, h, fov,
             { color: "rgba(255,175,80,.8)", width: 1.4, glow: 8, alpha: .9 }, 0.08);
         }
       }
@@ -6546,9 +6593,20 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     const history = state.scene.scopeHistory || (state.scene.scopeHistory = []);
     const lineup = Number(st.lineup_m) || 0;
     const glide = Number(st.glideslope_error_deg) || 0;
-    if (entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase)) {
-      history.push({ x: lineup, y: glide });
-      if (history.length > 140) history.shift();
+    const approach = entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
+    const scopeKey = approach ? entity.aircraft_id : null;
+    if (state.scene.scopeKey !== scopeKey) {
+      state.scene.scopeKey = scopeKey;
+      state.scene.scopeLast = null;
+      history.length = 0;
+    }
+    if (approach) {
+      const last = state.scene.scopeLast;
+      if (!last || last.x !== lineup || last.y !== glide) {
+        state.scene.scopeLast = { x: lineup, y: glide };
+        history.push({ x: lineup, y: glide });
+        if (history.length > 140) history.shift();
+      }
     }
     const sw = 236; const sh = 62;
     const sx = w / 2 - sw / 2; const sy = h - 128;
@@ -6948,7 +7006,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
         getJSON("/api/ops/summary"),
         getJSON("/api/ops/pipeline"),
         getJSON("/api/ops/missions"),
-        getJSON("/api/ops/events?limit=80"),
+        getJSON("/api/ops/events?key_only=1&limit=80"),
       ]);
       state.entities = entities.entities || [];
       state.opsMode = entities.ops_mode || "auto";
@@ -7688,6 +7746,20 @@ class StanagAdapter:
                 f"got {actual!r}"
             )
 
+    def _require_identity(self, message: StanagMessage) -> None:
+        """Ensure the envelope belongs to this CUCS/VSM/vehicle identity."""
+        header = message.header
+        for field, expected in (
+            ("cucs_id", self.cucs_id),
+            ("vsm_id", self.vsm_id),
+            ("vehicle_id", self.vehicle_id),
+        ):
+            actual = getattr(header, field)
+            if actual != expected:
+                raise AdapterError(
+                    f"header {field} mismatch: expected {expected}, got {actual!r}"
+                )
+
     # -- commands ----------------------------------------------------------
 
     def make_command(
@@ -7708,6 +7780,7 @@ class StanagAdapter:
     def parse_command(self, message: StanagMessage) -> Command:
         """Validate and extract a command, taking sequence/issued_at from the header."""
         self._require_id(message, MessageId.MISSION_COMMAND)
+        self._require_identity(message)
         try:
             command = command_from_dict(message.payload)
         except MessageError as exc:
@@ -7737,6 +7810,7 @@ class StanagAdapter:
     def parse_ack(self, message: StanagMessage) -> CommandAck:
         """Validate and extract an acknowledgement."""
         self._require_id(message, MessageId.COMMAND_ACK)
+        self._require_identity(message)
         try:
             return ack_from_dict(message.payload)
         except MessageError as exc:
@@ -7760,6 +7834,7 @@ class StanagAdapter:
     def parse_state(self, message: StanagMessage) -> StateReport:
         """Validate and extract a state report (events included)."""
         self._require_id(message, MessageId.VEHICLE_STATE)
+        self._require_identity(message)
         try:
             return state_from_dict(message.payload)
         except MessageError as exc:
@@ -8712,13 +8787,7 @@ class DashboardApp:
                 "entities": fake.snapshot_entities(),
             }
         store = self.ops()
-        latest: dict[str, dict[str, Any]] = {}
-        for event in store.events(limit=500):
-            aircraft_id = event.get("aircraft_id")
-            if aircraft_id and aircraft_id not in latest:
-                state = (event.get("payload") or {}).get("state")
-                if isinstance(state, dict) and state:
-                    latest[aircraft_id] = state
+        latest = store.latest_aircraft_states()
         entities: list[dict[str, Any]] = []
         for ac in store.aircraft():
             state = dict(latest.get(ac["aircraft_id"], {}))
@@ -9234,6 +9303,7 @@ class _DashboardHandler(BaseHTTPRequestHandler):
                 limit=limit,
                 type_=(query.get("type") or [None])[0],
                 source=(query.get("source") or [None])[0],
+                key_only=(query.get("key_only") or ["0"])[0] in {"1", "true", "yes"},
             )
             self._send_json(200, {"ok": True, "events": events})
             return
@@ -13745,6 +13815,35 @@ def test_ops_entities_without_feed_keeps_last_known_phase() -> None:
         entity = next(e for e in _json(body)["entities"]
                       if e["aircraft_id"] == "FA18-112")
         assert entity["phase"] == "AIRBORNE"
+
+
+def test_events_key_only_filters_non_key_events() -> None:
+    with running_ops_dashboard() as (port, _app):
+        waveoff = {
+            "event_id": "evt-key-1",
+            "type": "WAVEOFF",
+            "source": "LSO",
+            "aircraft_id": "FA18-112",
+            "payload": {"reason": "LINEUP"},
+        }
+        check_in = {
+            "event_id": "evt-key-2",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "payload": {},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", waveoff)[0] == 202
+        assert _request(port, "POST", "/api/ops/ingest", check_in)[0] == 202
+
+        status, _, body = _request(port, "GET", "/api/ops/events?key_only=1")
+        assert status == 200
+        types = [event["type"] for event in _json(body)["events"]]
+        assert types == ["WAVEOFF"]
+
+        status, _, body = _request(port, "GET", "/api/ops/events")
+        types = {event["type"] for event in _json(body)["events"]}
+        assert {"WAVEOFF", "CHECK_IN"} <= types
 ````
 
 ## 47. `tests/test_pattern.py`
@@ -15035,6 +15134,23 @@ def test_parse_rejects_wrong_message_id(adapter: StanagAdapter) -> None:
 def test_parse_rejects_non_message(adapter: StanagAdapter, method: str) -> None:
     with pytest.raises(AdapterError):
         getattr(adapter, method)(make_message().to_dict())
+
+
+def test_parse_rejects_header_identity_mismatch(adapter: StanagAdapter) -> None:
+    other = StanagAdapter(cucs_id=2, vsm_id=3, vehicle_id=404)
+    messages = [
+        (adapter.parse_command, other.make_command(
+            Command(CommandType.TAKEOFF, {}), sequence=1, timestamp=1.0
+        )),
+        (adapter.parse_ack, other.make_ack(
+            CommandAck(sequence=1, command=CommandType.TAKEOFF, accepted=True),
+            sequence=2, timestamp=1.0,
+        )),
+        (adapter.parse_state, other.make_state(make_report(), sequence=3, timestamp=1.0)),
+    ]
+    for method, message in messages:
+        with pytest.raises(AdapterError, match="header"):
+            method(message)
 ````
 
 ## 49. `tests/test_web.py`

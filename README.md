@@ -34,7 +34,7 @@ Web 仪表盘。
   俯仰/坡度、挂载、起落架、襟翼、损伤、许可、拦阻索，持续推送到 HUD 与数据面板
 - **操作员控制权**：接管后可对选中飞机下发许可着舰、复飞或立即弹射，命令直接
   改变排序状态机的后续流程
-- 5 个确定性场景、389 个 pytest 测试、88% 覆盖率
+- 5 个确定性场景、391 个 pytest 测试、88% 覆盖率
 - FlightGear/JSBSim 文本协议编解码与实验性适配封装（见
   [docs/flightgear.md](docs/flightgear.md)）
 
@@ -165,7 +165,7 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
 
 - **事件接口**：`POST /api/ops/ingest` 接收任意 JSON 事件，按 `event_id` 幂等；
   返回规则处理后的规范化事件（严重度提升、`rule_flags`、弹射判定等）。
-- **查询**：`/api/ops/summary`、`events`、`aircraft`、`pilots`、`missions`、
+- **查询**：`/api/ops/summary`、`events`（`key_only=1` 仅返回关键事件）、`aircraft`、`pilots`、`missions`、
   `catapult`、`pipeline`。
 - **实体快照**：`GET /api/ops/entities` 返回每架飞机的当前阶段、动作、全量状态和
   当前 `ops_mode`（`auto` 托管 / `manual` 手动），供左侧实体栏、起降管理队列和
@@ -266,7 +266,7 @@ VSM 丢弃重复/乱序指令（按 `sequence`）；非法载荷回 ACK `accepte
 .\.venv\Scripts\python.exe -m pytest --cov=carrier_sim --cov-report=term-missing
 ```
 
-当前结果：**389 passed，88% 覆盖率**。覆盖协议编解码/校验、序列处理、飞行
+当前结果：**391 passed，88% 覆盖率**。覆盖协议编解码/校验、序列处理、飞行
 状态机、CASE I 阶段与门限、桥接、内存/UDP 端到端、Web HTTP/SSE/回放，以及
 SQLite 事件仓、规则包、弹射模型、完整架次一致性、机库/甲板队列与托管/手动
 模式、单弹射位顺序起飞、实体快照/操作员指令、遥测状态、`/ops` 静态资源、
@@ -300,7 +300,7 @@ carrier-stanag-sim/
 │   ├── webui/                 原飞行仪表盘（HTML/CSS/JS）
 │   ├── opsui/                 /ops 多实体作业控制台（HTML/CSS/JS）
 │   ├── cli.py / __main__.py   命令行入口
-├── tests/                     8 个测试文件（389 例）
+├── tests/                     8 个测试文件（391 例）
 ├── scenarios/                 5 个 JSON 场景
 │   ├── nominal_landing.json
 │   ├── go_around.json

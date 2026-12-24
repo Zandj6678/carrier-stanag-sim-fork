@@ -30,6 +30,17 @@ __all__ = [
 ]
 
 RULE_VERSION = "3.1"
+KEY_EVENT_TYPES = (
+    "ARREST",
+    "WAVEOFF",
+    "BOLTER",
+    "CATAPULT_LAUNCH",
+    "DECK_FOUL",
+    "MAINT_DISCREPANCY",
+    "CAS_BRIEF",
+    "CRASH",
+    "DECK_MOVE",
+)
 _PEAK_FACTOR = 1.08
 _DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "ops.db"
 
@@ -396,7 +407,7 @@ class OpsStore:
             return [dict(row) for row in self._conn.execute(sql, tuple(params)).fetchall()]
 
     def events(self, limit: int = 50, type_: str | None = None,
-               source: str | None = None) -> list[dict[str, Any]]:
+               source: str | None = None, key_only: bool = False) -> list[dict[str, Any]]:
         limit = max(1, min(500, int(limit)))
         sql = "SELECT * FROM events"
         clauses: list[str] = []
@@ -407,6 +418,10 @@ class OpsStore:
         if source:
             clauses.append("source = ?")
             params.append(source.upper())
+        if key_only:
+            placeholders = ",".join("?" for _ in KEY_EVENT_TYPES)
+            clauses.append(f"type IN ({placeholders})")
+            params.extend(KEY_EVENT_TYPES)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY event_time DESC LIMIT ?"
@@ -418,6 +433,30 @@ class OpsStore:
             except json.JSONDecodeError:
                 row["payload"] = {}
         return rows
+
+    def latest_aircraft_states(self) -> dict[str, dict[str, Any]]:
+        """Latest stored state payload for each aircraft (not limited to 500 rows)."""
+        rows = self._rows(
+            """SELECT e.aircraft_id, e.payload
+               FROM events e
+               WHERE e.aircraft_id IS NOT NULL
+                 AND e.rowid = (
+                     SELECT e2.rowid FROM events e2
+                     WHERE e2.aircraft_id = e.aircraft_id
+                     ORDER BY e2.event_time DESC, e2.rowid DESC
+                     LIMIT 1
+                 )"""
+        )
+        latest: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+            state = payload.get("state") if isinstance(payload, dict) else None
+            if isinstance(state, dict) and state:
+                latest[row["aircraft_id"]] = state
+        return latest
 
     def aircraft(self) -> list[dict[str, Any]]:
         return self._rows("SELECT * FROM dim_aircraft ORDER BY aircraft_id")

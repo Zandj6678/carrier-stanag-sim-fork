@@ -671,3 +671,20 @@ def test_parse_rejects_wrong_message_id(adapter: StanagAdapter) -> None:
 def test_parse_rejects_non_message(adapter: StanagAdapter, method: str) -> None:
     with pytest.raises(AdapterError):
         getattr(adapter, method)(make_message().to_dict())
+
+
+def test_parse_rejects_header_identity_mismatch(adapter: StanagAdapter) -> None:
+    other = StanagAdapter(cucs_id=2, vsm_id=3, vehicle_id=404)
+    messages = [
+        (adapter.parse_command, other.make_command(
+            Command(CommandType.TAKEOFF, {}), sequence=1, timestamp=1.0
+        )),
+        (adapter.parse_ack, other.make_ack(
+            CommandAck(sequence=1, command=CommandType.TAKEOFF, accepted=True),
+            sequence=2, timestamp=1.0,
+        )),
+        (adapter.parse_state, other.make_state(make_report(), sequence=3, timestamp=1.0)),
+    ]
+    for method, message in messages:
+        with pytest.raises(AdapterError, match="header"):
+            method(message)

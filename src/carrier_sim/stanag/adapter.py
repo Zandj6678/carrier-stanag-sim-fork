@@ -222,6 +222,20 @@ class StanagAdapter:
                 f"got {actual!r}"
             )
 
+    def _require_identity(self, message: StanagMessage) -> None:
+        """Ensure the envelope belongs to this CUCS/VSM/vehicle identity."""
+        header = message.header
+        for field, expected in (
+            ("cucs_id", self.cucs_id),
+            ("vsm_id", self.vsm_id),
+            ("vehicle_id", self.vehicle_id),
+        ):
+            actual = getattr(header, field)
+            if actual != expected:
+                raise AdapterError(
+                    f"header {field} mismatch: expected {expected}, got {actual!r}"
+                )
+
     # -- commands ----------------------------------------------------------
 
     def make_command(
@@ -242,6 +256,7 @@ class StanagAdapter:
     def parse_command(self, message: StanagMessage) -> Command:
         """Validate and extract a command, taking sequence/issued_at from the header."""
         self._require_id(message, MessageId.MISSION_COMMAND)
+        self._require_identity(message)
         try:
             command = command_from_dict(message.payload)
         except MessageError as exc:
@@ -271,6 +286,7 @@ class StanagAdapter:
     def parse_ack(self, message: StanagMessage) -> CommandAck:
         """Validate and extract an acknowledgement."""
         self._require_id(message, MessageId.COMMAND_ACK)
+        self._require_identity(message)
         try:
             return ack_from_dict(message.payload)
         except MessageError as exc:
@@ -294,6 +310,7 @@ class StanagAdapter:
     def parse_state(self, message: StanagMessage) -> StateReport:
         """Validate and extract a state report (events included)."""
         self._require_id(message, MessageId.VEHICLE_STATE)
+        self._require_identity(message)
         try:
             return state_from_dict(message.payload)
         except MessageError as exc:
