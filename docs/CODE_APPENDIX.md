@@ -1,11 +1,11 @@
 # 项目完整代码附录
 
-本文件由脚本从仓库自动生成，包含项目全部源码、前端、测试、场景、配置和 CI 文件。
+本文件由脚本从仓库自动生成，包含项目全部源码、前端、测试、场景、配置和 GitHub PR 模板文件（当前未包含 CI workflow）。
 说明文档见 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)。
 
 ## 文件清单
 
-1. `.github/pull_request_template.md` (24 行)
+1. `.github/pull_request_template.md` (27 行)
 2. `.gitignore` (13 行)
 3. `Makefile` (41 行)
 4. `flightgear/carrier_controls.xml` (52 行)
@@ -58,14 +58,16 @@
 
 ## 1. `.github/pull_request_template.md`
 
-````markdown
+````toml
 ## 改了什么
 
 - 
 
 ## 怎么测试
 
-- [ ] `python -m pytest -q`
+<!-- 当前自动 CI workflow 尚未入库，合并前必须在本地跑全量 pytest，并在本栏贴结果。 -->
+- [ ] `python -m pytest -q`（原有 396 个基线用例 + 新增用例全部通过）
+- [ ] 前端 JS 改动通过 `node --check`（如涉 Vue 构建，写明 `npm run build`）
 - [ ] 手工验证（写清步骤）
 
 ## 影响范围
@@ -82,6 +84,7 @@
 - [ ] 新增功能有测试
 - [ ] README / docs 已同步
 - [ ] 没有提交 `.venv`、`data/*.db`、`.coverage`
+- [ ] 固定演示只读逻辑、核心 REST/SSE 契约和事件去重未被破坏
 - [ ] 已找至少 1 名组员 Review
 ````
 

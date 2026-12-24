@@ -26,7 +26,7 @@ Do not touch flight/protocol code in this phase.
 
 ```
 carrier-sim web [--host 127.0.0.1] [--port 8080] [--scenario case1_pattern]
-                [--time-scale 20]
+                [--time-scale 20] [--ops-db <path>]
 ```
 
 Loopback by default. Print `dashboard: http://host:port` and serve until
@@ -188,60 +188,70 @@ node <dataviz>/scripts/validate_palette.js "<hex set>" --surface "#ffffff" --mod
 node <dataviz>/scripts/validate_palette.js "<hex set>" --surface "#000000" --mode dark
 ```
 
-## Phase 2 addendum — `/ops` event console
+## Phase 2 addendum — `/ops` fixed-demo event console (current contract)
 
-This extends the same server; the phase 1 contract above is unchanged.
+This extends the same server; the phase 1 flight-dashboard contract above is
+unchanged. The following is the behavior to preserve during FastAPI/Vue migration.
 
-- **Files**: `src/carrier_sim/ops.py`, `src/carrier_sim/opsui/{index.html,
-  console.css, console.js}`, `tests/test_ops.py`; `web.py` routes;
-  `cli.py --ops-db`.
+- **Files**: `src/carrier_sim/ops.py`, `src/carrier_sim/ops_demos.py`,
+  `src/carrier_sim/opsui/{index.html,console.css,console.js}`, `tests/test_ops.py`;
+  `web.py` routes; `cli.py --ops-db`.
 - **Store**: SQLite `events`, `catapult_runs`, `dim_aircraft`, `dim_pilots`,
   `dim_missions`, `rule_packs`; lazy open so old tests stay file-free.
   `ingest()` normalizes → enriches → applies rule pack v3.1 → idempotent insert
-  → notifies subscribers.
+  by `event_id` → notifies subscribers only when a new row was committed.
+  Non-scalar list/dict identifier fields are rejected with `ValueError` → HTTP 400.
 - **Endpoints**:
-  - `GET /ops` + `/ops/console.css` + `/ops/console.js` (fixed assets only)
-  - `GET /api/ops/summary|events|aircraft|pilots|missions|catapult|pipeline`
-  - `GET /api/ops/entities` — current per-aircraft state snapshot (used for
-    click-to-switch in the multi-entity console); includes `running`.
-  - `GET /api/ops/stream` — SSE: `ops_meta` on connect, `ops_event` per insert
-  - `POST /api/ops/ingest` — raw JSON event, `202 {"ok":true,"event":...}`
-  - `POST /api/ops/fake` — `{"action":"start"|"stop","rate":...,"seed":...}`
-  - `POST /api/ops/catapult/simulate` — steam/EMALS demo model
-  - `POST /api/ops/command` — operator authority:
-    `{"aircraft_id":...,"action":"auto"|"manual"|"to_deck"|"to_hangar"|"launch"|"clear"|"waveoff"}`.
-    Requires the fake feed; `to_deck` promotes hangar/maint, `to_hangar` parks a
-    deck aircraft, `launch` requires deck-ready, clear/waveoff require approach.
+  - `GET /ops` + `/ops/console.css` + `/ops/console.js` (fixed allowlist assets)
+  - `GET /api/ops/summary|aircraft|pilots|missions|catapult|pipeline|demos`
+  - `GET /api/ops/events?limit=&type=&source=&key_only=` — `key_only=1` returns
+    key actionable types plus `CAS_BRIEF` with `danger_close=true`.
+  - `GET /api/ops/entities`:
+    - running demo: `{"running":true,"ops_mode":"auto","demo":..., "read_only":true,"entities":[...]}`
+    - stopped: `{"running":false,"ops_mode":"auto","entities":[...]}` (current
+      implementation omits `demo` and `read_only`; UI tolerates this)
+  - `GET /api/ops/stream` — SSE (`data: <json>\n\n`): `ops_meta` on connect,
+    `{"type":"ops_event","event":...}` per committed insert; duplicate
+    idempotent ingest must not rebroadcast.
+  - `POST /api/ops/ingest` — raw JSON object event, `202 {"ok":true,"event":...}`;
+    non-object JSON or invalid fields → 400.
+  - `POST /api/ops/fake` — `{"action":"start"|"stop","rate":2,"demo":"recovery_cycle"}`.
+    `rate` is finite numeric and clamped to 0.1–20; unknown `demo` → 400;
+    legacy `seed` is accepted/validated for compatibility but not used by scripts.
+    Response (200): `{"ok":true,"fake":{"running":...,"rate":...,"demo":...,"read_only":...}}`.
+  - `GET /api/ops/demos` — `{"demos":[{id,name,description,reference}...],"active":...}`.
+  - `POST /api/ops/catapult/simulate` — steam/EMALS demo model; `mode` must be
+    `steam` or `emals` (case-insensitive), otherwise 400. Numeric inputs clamp to
+    documented bounds. Response (200): `{"ok":true,"result":{...simulation result...}}`.
+  - `POST /api/ops/command` — defined actions:
+    `auto|manual|to_deck|to_hangar|launch|clear|waveoff`. Aircraft-specific actions
+    require a non-empty string `aircraft_id`. **Current Web behavior**: running
+    `ScriptedDemoDirector` is read-only → 400; when stopped/no feed running → 400.
+- **Error envelope**: client errors return HTTP 400 with
+  `{"ok":false,"error":"..."}` (oversized POST may return 413/400 per existing
+  tests). No stack traces in responses. POST bodies capped at 8 KiB.
 - **Rules**: waveoff/bolter/deck-foul/maintenance escalate to `warning`; arrest
   grade from sink rate; CAS friendlies <300 m ⇒ `danger_close`; launch events
   add decision/end speed/peak G/rule flags and a `catapult_runs` row.
-- **Flow**: the fake feed is a per-aircraft `SortieDirector` state machine
-  (launch → mission → check-in → ball → LSO → arrest/waveoff/bolter → deck),
-  not independent random events. A go-around must re-enter the approach before
-  another launch; NO-GO/deck-foul/maintenance reschedule the launch.
-- **Telemetry**: each event carries `payload.state` (speed, altitude, VSI,
-  glide/lineup error, AoA, G, throttle, fuel, heading, bank, pitch, gear,
-  flaps, loadout, damage, clearance, wire); a non-key `TELEMETRY` event keeps
-  the HUD live when no lifecycle event is due.
-- **UI rule**: the rebuilt console is a multi-entity operator station. The left
-  rail lists every aircraft and is the only way the HUD/selected-data panel
-  changes aircraft; SSE events never steal the operator's selection. The centre
-  combines an oscilloscope-style phosphor vector display with a War-Thunder-
-  style sensor FOV: black background with no scene grid, green/cyan vector
-  lines, a solid-shaded CVN-73 carrier with vector edges, wide-angle warp, type-specific
-  3D wireframe aircraft for every entity (F/A-18E/F, EA-18G, F-35C) at
-  different altitude/range/bearing, and a no-grid XY scope inset. No pitch
-  ladder or reference lines cross the selected aircraft; HUD is limited to side
-  tapes, throttle/fuel, AoA/G, clearance decision and LSO. Drag to orbit, wheel
-  to zoom; click an aircraft to switch. The right panel shows the selected
-  aircraft's full state. In Observe mode commands are disabled; in Take
-  Control mode the bottom launch/recovery panel exposes auto/manual mode and
-  three queues (hangar → deck; deck-ready → launch/hangar; approach →
-  clear/waveoff) plus per-aircraft commands. Only key actionable events enter
-  the event feed; ball/LSO/check-in/telemetry update state but do not add rows.
-- **Tests**: seed/idempotency/rules/catapult bounds, sortie-cycle coherence,
-  full telemetry state, fake generator, duplicate-frame regression, entity
-  snapshot + operator commands, REST contracts, ops SSE via raw socket, `/ops`
-  assets. No browser in pytest.
-- **Security**: same loopback bind, 8 KiB POST cap and fixed-asset table; the
+- **Flow**: `/ops` uses `ScriptedDemoGenerator` + `ScriptedDemoDirector`, **not**
+  random events and not a mutable Web `SortieDirector`. The three scripts are
+  `recovery_cycle`, `waveoff_bolter`, `deck_emergency`. Scripts replay fixed
+  transitions in deterministic order and loop until stopped. `SortieDirector`
+  and legacy `FakeEventGenerator` remain in `ops.py` for model tests only.
+- **UI rule**: multi-entity station with left entity roster, centre CVN-73 + 3D
+  aircraft wireframes/HUD/no-grid scope, right full aircraft data and key events,
+  bottom queues/catapult/readiness/pipeline panels. SSE and event frames never
+  steal `selectedId`. Fixed demos are read-only: operator command buttons remain
+  disabled while `running && read_only`, regardless of Observe/Control toggle.
+  Polling must preserve `fake.demo`/`read_only` when absent from an entities
+  response, and must not overwrite newer SSE-derived phase/action/state. Stats
+  polling (`statsTimer`, 2.5 s) is separate from key-event debounce
+  (`statsDebounce`, 800 ms). On SSE reconnect, pull key history and merge by
+  `event_id` without duplicates.
+- **Tests**: seed/idempotency/rules/catapult bounds and invalid-mode 400, sortie
+  model coherence, fixed demo order/determinism/read-only 400, full telemetry
+  state, legacy model generator tests, duplicate-frame regression, entity
+  snapshots and command 400 semantics, REST contracts, ops SSE, `/ops` assets.
+  Current full suite: 396 tests. No browser in pytest.
+- **Security**: loopback bind by default, 8 KiB POST cap and fixed-asset table;
   SQLite path is server-configured (`--ops-db`), never taken from a request.

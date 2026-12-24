@@ -1,14 +1,44 @@
-﻿# carrier-stanag-sim
+﻿# CVN-73 航母舰载机起降作业仿真与事件管理系统
 
-一个**可复现、轻量、分层解耦**的航母舰载机起降验证框架：用简化的 STANAG 4586
-风格报文驱动 CUCS → VSM → 飞行动力学 → 状态回传，并提供一个零依赖的实时
-Web 仪表盘。
+仓库名：`carrier-stanag-sim`  
+私有仓库：<https://github.com/johnleebatecoder/carrier-stanag-sim>
+
+用 Python 模拟舰载机从机库、弹射、进近、复飞/逃逸到拦阻回收的完整流程，
+把过程事件写入 SQLite，并通过 REST/SSE 推送到浏览器控制台，用于课程演示、
+协议验证和流程可视化。协议部分用简化的 STANAG 4586 风格报文驱动
+CUCS → VSM → 飞行动力学 → 状态回传；核心运行零第三方依赖。
 
 ![Carrier Recovery dashboard](docs/dashboard.png)
 
-> **范围声明**：本项目是研究/教学用的简化模型，**不是**认证的 STANAG 4586
-> 实现，也**不复现**美军真实航母作业。报文编号、CASE I 几何、LSO 话术与
-> 甲板流程均为公开资料基础上的简化近似。
+> **项目边界**：教学/演示级系统，**不是** 6-DOF 模拟器，**不是**认证的
+> STANAG 4586 实现，也**不复刻**真实作战系统。报文编号、CASE I 几何、
+> LSO 话术、弹射参数与甲板流程均为公开资料基础上的简化近似。
+
+## 项目作用
+
+| 部分 | 作用 |
+|---|---|
+| 协议与通信 | STANAG 风格 CUCS↔VSM 指令、ACK、状态回传、序列去重 |
+| 飞行仿真 | 质点飞行模型、CASE I 航线、LSO、复飞/逃逸/拦阻、甲板许可判定 |
+| 弹射模型 | 蒸汽/EMALS 末端速度、峰值 G、GO/NO-GO 判定 |
+| 事件管理 | 事件规范化、规则包、SQLite 存储、幂等入库、查询 |
+| 固定演示 | 3 个确定性的起降演示脚本（只读回放） |
+| Web 控制台 | `/ops` 多实体作业界面：实体选择、3D 态势、HUD、起降队列、事件流 |
+| 文档与协作 | 项目说明书、全量代码附录、五人分工、Vue/FastAPI 开发 Prompt |
+
+## 当前状态速览
+
+- **当前状态基线**：`2c1f883 docs: sync README with fixed demos and new modules`
+  （代码审计修复提交 `475bce0`）。文档后续同步提交以此功能基线为准。
+- **当前运行形态**：后端为 Python 标准库 `web.py` + `ThreadingHTTPServer`；
+  前端为原生 HTML/CSS/JS + Canvas 3D；数据库为 SQLite。
+- **测试结果**：396 个 pytest 用例通过，覆盖率约 88%；
+  `node --check src/carrier_sim/opsui/console.js` 通过。
+- **`/ops` 演示模式**：3 个固定脚本只读回放；已移除随机事件展示，固定演示
+  期间前端操作按钮禁用，后端拒绝手动指令。
+- **尚未开始**：Vue 3 + Vite 和 FastAPI 实际代码迁移（Prompt 与审查清单已就绪）。
+- **GitHub 协作状态**：已邀请 `xun666-777`、`Zandj6678`；`dxm102` 因 GitHub 502
+  暂未发出邀请。自动 CI workflow 尚未加入（当时 token 缺少 `workflow` scope）。
 
 ## 能做什么
 
@@ -24,16 +54,15 @@ Web 仪表盘。
   FOV 态势（按战争雷霆机型特征重建 F/A-18E/F、EA-18G、F-35C 线框模型）、右栏
   选中飞机全量数据与事件、底部弹射/回收/数据总线；蒸汽/EMALS 弹射模型、SQLite
   事件仓与 REST/SSE 数据接口
-- **按飞机状态机的完整架次流程**：机库 → 升降调度上甲板 → 依次弹射 → 任务 →
-  报到 → 五边 → 拦阻/复飞/逃逸 → 甲板 → 送回机库；`/ops` 使用固定演示脚本，
-  复飞/逃逸后只会重新进近，不会直接弹射
-- **起降管理**：`托管`（自动从机库升甲板、单弹射位顺序起飞、回收后清空甲板）
-  与 `手动`（操作员逐个升甲板/弹射/送机库/许可/复飞）两种模式，带机库、甲板
-  待命、进近回收三队列；当前 `/ops` 固定演示为只读回放，操作按钮在演示期间禁用
+- **架次流程与固定演示**：模型层包含 `SortieDirector` 架次状态机（机库 →
+  升降调度上甲板 → 弹射 → 任务 → 报到 → 五边 → 拦阻/复飞/逃逸 → 甲板 → 机库）；
+  当前 Web `/ops` 只挂载固定演示 `ScriptedDemoDirector`，复飞/逃逸后只会重新进近
+- **起降队列展示**：保留机库、甲板待命、进近回收三队列与 `托管/手动` 显示；
+  当前 `/ops` 为只读回放，演示期间前端操作按钮禁用，后端也拒绝指令
 - **完整飞机状态遥测**：速度、高度、升降率、AoA、过载、油门、燃油、航向、
   俯仰/坡度、挂载、起落架、襟翼、损伤、许可、拦阻索，持续推送到 HUD 与数据面板
-- **操作员控制权**：旧版状态机模式下接管后可对选中飞机下发许可着舰、复飞或立即弹射；
-  固定演示为只读回放
+- **只读保护与接口契约**：固定演示期间 `/api/ops/command` 返回 400；未启动演示时
+  指令接口也返回 400（演示 feed 未运行）。`SortieDirector` 的指令能力由模型测试覆盖
 - 5 个确定性场景、396 个 pytest 测试、88% 覆盖率
 - FlightGear/JSBSim 文本协议编解码与实验性适配封装（见
   [docs/flightgear.md](docs/flightgear.md)）
@@ -75,11 +104,11 @@ DryRunFlightModel   FlightGearAdapter
 
 ## 快速开始
 
-要求 Python 3.10+。本机使用 Conda 的 Python 3.13 建独立环境：
+要求 Python 3.10+。推荐使用独立虚拟环境：
 
 ```powershell
-# 若系统 py 的 ensurepip 损坏（本机就是），改用：
-D:\anaconad\python.exe -m venv .venv
+py -3 -m venv .venv
+# 如果本机 py 的 ensurepip 不可用，可换成完整 Python 路径，例如 D:\anaconad\python.exe -m venv .venv
 
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m pytest
@@ -167,24 +196,32 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
   返回规则处理后的规范化事件（严重度提升、`rule_flags`、弹射判定等）。
 - **查询**：`/api/ops/summary`、`events`（`key_only=1` 仅返回关键事件）、`aircraft`、`pilots`、`missions`、
   `catapult`、`pipeline`。
-- **实体快照**：`GET /api/ops/entities` 返回每架飞机的当前阶段、动作、全量状态和
-  当前 `ops_mode`（`auto` 托管 / `manual` 手动），供左侧实体栏、起降管理队列和
-  点击切换使用；飞机状态机在 HTTP 线程与生成线程之间加锁。
-- **控制权**：`POST /api/ops/command`，动作支持
-  `auto|manual|to_deck|to_hangar|launch|clear|waveoff`。只有在“接管”模式下才
-  下发；`to_deck` 从机库/维修升到甲板，`to_hangar` 送回机库，`launch` 要求甲板
-  待命，`clear`/`waveoff` 要求进近，`auto/manual` 切换托管或手动排序。命令会
-  真正改变 `SortieDirector` 的后续流程并写入事件流。
-- **实时流**：`GET /api/ops/stream` 先发 `ops_meta`，之后每条**成功入库**的事件
-  发 `ops_event`；前端 EventSource 自动重连。
-- **固定演示脚本**：`/ops` 不再生成随机事件，提供 3 个固定脚本：
-  `recovery_cycle`（机库 → 升甲板 → 弹射 → 报到 → 球叫 → LSO → 拦阻 → 机库）、
-  `waveoff_bolter`（复飞 → 重新进近 → 逃逸 → 再次进近 → 拦阻）、
-  `deck_emergency`（甲板异物 → 弹射 NO-GO → 维修异常 → 重新弹射 → 近距 CAS）。
+- **实体快照**：`GET /api/ops/entities` 返回飞机的阶段、动作、全量状态等字段。
+  演示运行中返回 `{running, ops_mode, demo, read_only, entities}`；停止后返回
+  `{running, ops_mode, entities}`（`demo`/`read_only` 可省略），前端对此做了兼容。
+  实体状态在 HTTP 线程与演示线程之间加锁。
+- **指令接口现状**：`POST /api/ops/command` 支持的动作名为
+  `auto|manual|to_deck|to_hangar|launch|clear|waveoff`，但当前 Web 的演示源是
+  只读 `ScriptedDemoDirector`（`supports_commands=False`），因此演示运行时返回
+  400，停止时因 feed 未运行也返回 400。`SortieDirector` 的托管/手动和队列指令
+  作为模型能力与测试保留，尚未作为 Web 交互演示开放。
+- **实时流**：`GET /api/ops/stream` 连接时先发 `ops_meta`，之后每条**成功入库**的事件
+  发 `ops_event`（按 `event_id` 幂等去重，重复入库不重复推送）；前端 EventSource
+  自动重连，并在重连后补拉关键事件。前端另有 1 秒实体轮询和 2.5 秒统计轮询。
+- **固定演示脚本**：`/ops` 已移除随机事件展示，提供 3 个固定脚本：
+
+  | 脚本 ID | 主流程 | 说明 |
+  |---|---|---|
+  | `recovery_cycle` | 机库 → 升甲板 → 弹射 → 报到 → 球叫 → LSO → 拦阻 → 机库 | 正常完整回收闭环 |
+  | `waveoff_bolter` | 复飞 → 再进近 → 逃逸复飞（bolter）→ 再进近 → 拦阻 | LSO 复飞与触舰未挂索逃逸 |
+  | `deck_emergency` | 甲板异物 → 弹射 NO-GO → 维修异常 → 重新弹射 → 近距 CAS | 中间包含升甲板、任务报到等衔接事件 |
+
   事件类型和顺序参考公开的航母作业/LSO 着舰分级事件类别，不重建具体事故；
-  详见 [docs/DEMO_EVENTS.md](docs/DEMO_EVENTS.md)。接口：
-  `GET /api/ops/demos`，`POST /api/ops/fake {"action":"start|stop","rate":2,"demo":"recovery_cycle"}`。
-  固定演示为只读回放，运行期间 `/api/ops/command` 和前端操作按钮禁用。
+  完整逐步事件表见 [docs/DEMO_EVENTS.md](docs/DEMO_EVENTS.md)。接口：
+  `GET /api/ops/demos`，
+  `POST /api/ops/fake {"action":"start|stop","rate":2,"demo":"recovery_cycle"}`。
+  脚本默认循环播放直到停止，每次启动同一脚本都从固定初始状态和相同序列开始；
+  固定演示为只读回放，运行期间前端操作按钮禁用、后端 `/api/ops/command` 返回 400。
 - **弹射模型**：`POST /api/ops/catapult/simulate`，输入蒸汽压力或 EMALS 能量、
   重量、WOD 和 95 m 行程，输出末端速度、峰值 G、GO/NO-GO 与告警。
   **这是演示级简化模型，不是弹射器性能数据。**
@@ -210,13 +247,11 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
   `可着舰`/`复飞` 判定，**不再画俯仰梯和穿过飞机的基准线**。
 - **右栏：实体数据与事件** — 选中飞机的速度、高度、升降率、AoA、过载、油门、
   燃油、航向、坡度、俯仰、起落架、襟翼、挂载、损伤、许可、拦阻索；下方是关键
-  事件流水。观察模式下指令按钮锁定；切到“接管”后可下发许可着舰、下令复飞或
-  立即弹射。
-- **底部：起降管理 / 回收战备 / 数据总线** — 起降管理面板顶部是 `托管 / 手动`
-  切换；下面三列实时队列：**机库**（每架有“升甲板”）、**甲板待命**（“弹射”/
-  “送机库”）、**进近/回收**（“许可”/“复飞”）。下方保留蒸汽/EMALS 弹射参数、
-  末端速度/峰值 G/判定和提交按钮。中间是回收/战备聚合，右侧是 API/SQLite/SSE/
-  演示脚本/规则包状态。
+  事件流水。固定演示期间许可、复飞、立即弹射等指令按钮保持禁用。
+- **底部：起降管理 / 回收战备 / 数据总线** — 展示 `托管 / 手动` 状态和机库、
+  甲板待命、进近/回收三列实时队列；队列按钮在固定演示只读模式下禁用。下方保留
+  蒸汽/EMALS 弹射参数仿真（该独立参数计算接口可用）及弹射历史；中间是回收/战备
+  聚合，右侧是 API/SQLite/SSE/固定演示选择器/规则包状态。
 
 只有关键可执行事件（拦阻、复飞、逃逸、弹射、甲板调度、甲板冲突、维修、近距离
 CAS）进入事件流水；`BALL_CALL`/`LSO_CALL`/`CHECK_IN`/`TELEMETRY` 只驱动状态和 HUD。
@@ -295,8 +330,8 @@ carrier-stanag-sim/
 │   ├── vsm.py / cucs.py       VSM 服务 / CUCS 客户端
 │   ├── scenario.py / demo.py  场景加载 / 回放
 │   ├── ops.py                 SQLite 事件仓 / 规则 / 弹射模型 /
-│   │                          机库-甲板状态机 / 旧版伪事件生成器
-│   ├── ops_demos.py           3 个固定演示脚本（只读回放）
+│   │                          SortieDirector 状态机（含仅供模型测试的旧生成器）
+│   ├── ops_demos.py           3 个固定演示脚本与只读回放器（Web 实际使用）
 │   ├── web.py                 HTTP/SSE 服务（/ 与 /ops）
 │   ├── webui/                 原飞行仪表盘（HTML/CSS/JS）
 │   ├── opsui/                 /ops 多实体作业控制台（HTML/CSS/JS）
@@ -321,10 +356,60 @@ carrier-stanag-sim/
 │   └── *.png                  控制台截图
 ├── data/                      ops.db（本地生成，已 gitignore）
 ├── logs/                      场景运行日志
-├── .github/                   PR 模板
+├── .github/                   PR 模板（CI workflow 尚未入库）
 ├── pyproject.toml / Makefile
 ├── README.md / .gitignore
 ```
+
+## 当前进度与下一步协作
+
+### 已完成
+
+| 工作 | 状态 |
+|---|---|
+| 协议 / CUCS / VSM / STANAG 风格报文 | ✅ 完成 |
+| 飞行仿真 / CASE I / LSO / 复飞 / 逃逸 / 拦阻 | ✅ 完成 |
+| SQLite、规则包、弹射模型、事件流水线 | ✅ 完成 |
+| `/ops` 多实体控制台和 3D 态势 | ✅ 完成 |
+| 固定演示脚本 + 演示 API | ✅ 完成（随机展示已移除，只读回放） |
+| 逻辑审计与修复 | ✅ 完成两批 + 固定演示后修复 |
+| 项目说明书、代码附录、README、演示事件文档 | ✅ 已同步 |
+| Vue / FastAPI 开发 Prompt 与审查清单 | ✅ 已写入 `docs/VUE_FASTAPI_PROMPTS.md` |
+
+### 未开始 / 待处理
+
+| 工作 | 当前状态与负责人 |
+|---|---|
+| FastAPI 实际代码迁移 | ⬜ 未开始：`xun666-777` → 分支 `feature/web-api` |
+| Vue 3 + Vite 实际代码迁移 | ⬜ 未开始：`Zandj6678` → 分支 `feature/ops-ui` |
+| GitHub 协作者邀请 | ⚠️ `xun666-777`、`Zandj6678` 已邀请；`dxm102` 因 GitHub 502 未发出，需网络恢复后重试并确认分工 |
+| 自动 CI workflow | ⚠️ 暂未加入：当时 GitHub token 缺 `workflow` scope；`.github/workflows/` 当前无已追踪 workflow |
+
+### 两人开工步骤（务必先同步最新 main）
+
+```powershell
+git clone https://github.com/johnleebatecoder/carrier-stanag-sim.git
+cd carrier-stanag-sim
+git checkout main
+git pull --ff-only origin main
+
+# xun666-777：FastAPI（若本地/远端分支已存在则改为 checkout 后 merge/rebase 最新 main）
+git checkout -b feature/web-api origin/main
+# 开发、测试、push 分支、提 PR
+
+# Zandj6678：Vue（在自己 clone 中执行，不要在上面同一个工作目录直接切）
+git checkout main
+git pull --ff-only origin main
+git checkout -b feature/ops-ui origin/main
+```
+
+- 把 `docs/VUE_FASTAPI_PROMPTS.md` 中对应 Prompt 分别发给两人，不要基于旧分支开发。
+- FastAPI 目标：把 `web.py` 迁移到 `src/carrier_sim/api/`，**现有 REST/SSE 接口行为不变**。
+- Vue 目标：`/ops` 改成 Vue 3 + Vite，保留现有 3D Canvas 渲染和固定演示。
+- 收到 PR 后按 `docs/VUE_FASTAPI_PROMPTS.md` 第三节审查，重点确认：
+  核心接口路径/状态码/字段不变；固定演示只读逻辑保留；SSE 不重复、可重连、
+  不阻塞事件循环；轮询不覆盖更新近的 SSE 状态；幂等入库与前端事件去重正常；
+  原有 396 个测试和新增测试全部通过，`node --check` / `npm run build` 通过。
 
 ### 规划中的 Vue + FastAPI 结构
 
@@ -369,6 +454,7 @@ src/carrier_sim/
 - CASE I 的转弯半径/高度/速度是为演示调过的近似，不是机型数据
 - `/ops` 的弹射模型、规则阈值和固定演示脚本都是演示数据；不含真实弹射器、
   LSO 评分体系或作战规则
+- 当前 Web `/ops` 只开放固定演示只读回放，`SortieDirector` 的手动/托管交互未在 Web 中开放
 - SQLite 单文件、单进程；高并发/多客户端场景需要换成服务型数据库
 - `TELEMETRY` 事件按演示节奏写入 SQLite，长时间运行会持续增长；生产环境应做
   降采样、分区或写入时序库

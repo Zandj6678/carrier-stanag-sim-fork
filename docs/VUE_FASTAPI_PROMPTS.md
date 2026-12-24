@@ -2,13 +2,28 @@
 
 把下面两段分别发给 `Zandj6678`（Vue）和 `xun666-777`（FastAPI）。提交后按文末“审查清单”检查。
 
+## 发送前先发给两人的共同说明
+
+- 仓库（私有）：<https://github.com/johnleebatecoder/carrier-stanag-sim>
+- 两位同学已被邀请，请先在 GitHub 接受协作者邀请；如仍看不到仓库，联系组长确认邀请状态。
+- 不要基于旧分支开发。先 clone 或 `git checkout main && git pull --ff-only origin main && git fetch origin`，再从最新 `origin/main` 创建自己的功能分支：
+  - `xun666-777`：`git checkout -b feature/web-api origin/main`
+  - `Zandj6678`：`git checkout -b feature/ops-ui origin/main`
+  - 若远端分支已存在，先 checkout 该分支并合并/变基最新 `origin/main`，不要重复 `-b`。
+- 当前功能基线：`475bce0`（固定演示与逻辑审计修复），README 同步提交 `2c1f883`。
+- 当前基线测试：396 个 pytest 用例全部通过（约 88% 覆盖率），`node --check` 通过。
+- 共同红线：核心接口路径、状态码、字段与 SSE 语义不变；3 个固定演示只读逻辑保留；
+  演示运行期间前端按钮禁用；事件幂等去重、SSE 与轮询同步正常；不要直接 push `main`。
+- `dxm102` 邀请因 GitHub 502 暂未发出，不影响以上两人先按分支开工。
+
 ---
 
 ## 一、给 FastAPI 同学（`xun666-777`）的 Prompt
 
 ```text
-项目路径：D:\ClaudeWorkspace\carrier-stanag-sim
-分支：feature/web-api（从最新 main 拉出，先同步 main）
+项目仓库：https://github.com/johnleebatecoder/carrier-stanag-sim
+项目路径：<你本地 clone carrier-stanag-sim 的路径>
+分支：feature/web-api（必须先 checkout main、pull --ff-only，再从最新 origin/main 拉出；已有远端分支则先合并最新 main）
 
 任务：把现有 Python 标准库 HTTP 服务（src/carrier_sim/web.py，约 1100 行）迁移为 FastAPI + Uvicorn，保持现有 REST/SSE 接口行为不变。
 
@@ -30,7 +45,7 @@
 关键行为要求：
 1. /api/ops/events 支持 limit、type、source、key_only；key_only=1 只返回关键事件
 2. /api/ops/fake 支持 action=start|stop、rate、demo；固定演示为只读，/api/ops/command 在演示模式下返回 400
-3. /api/ops/entities 返回 running、ops_mode、demo、read_only、entities
+3. /api/ops/entities 保持现有响应形状：演示运行中返回 running=true、ops_mode、demo、read_only、entities；停止时当前实现返回 running=false、ops_mode、entities（省略 demo/read_only，前端已兼容）。为保持行为不变优先原样保留，或先确认现有测试与前端契约再统一
 4. 400 错误格式保持 {"ok":false,"error":"..."}；POST body 上限 8KB；无效 JSON 返回 400
 5. SSE 帧格式保持 {"type":"ops_meta",...} / {"type":"ops_event",...} / meta / snapshot；不要重复广播
 6. 静态资源禁止路径穿越；/ops 资源路径要能同时服务打包后的 Vue 文件（预留 /ops/assets/* 或动态静态目录）
@@ -58,8 +73,9 @@
 ## 二、给 Vue 同学（`Zandj6678`）的 Prompt
 
 ```text
-项目路径：D:\ClaudeWorkspace\carrier-stanag-sim
-分支：feature/ops-ui（从最新 main 拉出，先同步 main）
+项目仓库：https://github.com/johnleebatecoder/carrier-stanag-sim
+项目路径：<你本地 clone carrier-stanag-sim 的路径>
+分支：feature/ops-ui（必须先 checkout main、pull --ff-only，再从最新 origin/main 拉出；已有远端分支则先合并最新 main）
 
 任务：把 /ops 多实体控制台改为 Vue 3 + Vite 单文件组件工程，替换当前原生 JS 控制台（src/carrier_sim/opsui/console.js），后端接口保持不变。
 
@@ -106,7 +122,7 @@
 - [ ] SSE 不重复、不阻塞事件循环、断开能回收
 - [ ] `/api/ops/fake` 固定演示只读语义和 `/api/ops/demos` 正常
 - [ ] 错误统一返回 `{"ok":false,"error":...}`，不泄露堆栈
-- [ ] 全量 pytest 通过，新增 FastAPI 测试
+- [ ] 原有 396 个 pytest 基线用例和新增 FastAPI 测试全部通过（总测试数可大于 396）
 - [ ] README / 项目说明书已更新
 - [ ] 没有修改核心仿真/数据模块
 
@@ -118,4 +134,5 @@
 - [ ] 轮询不能覆盖较新 SSE 状态
 - [ ] 3D Canvas 性能正常，切换实体正确
 - [ ] 构建产物可被 Python 服务托管
+- [ ] 原有 396 个 pytest 基线用例全部通过；`npm run build` 与 `node --check` 通过
 - [ ] 没有把 `node_modules`、`.vite` 缓存提交进仓库

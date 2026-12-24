@@ -59,4 +59,18 @@ POST /api/ops/fake
 {"action":"start","rate":2,"demo":"waveoff_bolter"}
 ```
 
-固定演示为**只读回放**：运行期间 `/api/ops/command` 返回 400，前端也会禁用操作按钮。需要手动起降管理时使用旧版 `SortieDirector` 的测试或后续交互模式。
+## 当前状态与只读约束
+
+- 固定演示为**只读回放**：`ScriptedDemoDirector.supports_commands = False`，
+  `ScriptedDemoGenerator.read_only = True`。运行期间 `/api/ops/command` 返回
+  400（`{"ok":false,"error":...}`），前端起降/许可/复飞等操作按钮禁用。
+- 演示停止后 `/api/ops/entities` 返回 `running:false` 和数据库最近状态；此时
+  `/api/ops/command` 因演示 feed 未运行同样返回 400。
+- 脚本在默认回放器中循环播放直到 `action:"stop"`；再次启动会先停止旧实例并从
+  该脚本的固定初始实体状态重新生成，因此同一脚本每次启动的事件顺序可复现。
+- `POST /api/ops/fake` 的 `rate` 范围为 0.1–20 事件/秒，非法 `demo` 返回 400；
+  `seed` 参数仅为兼容旧调用保留，固定脚本不使用随机种子。
+- 前端通过 SSE `/api/ops/stream`、1 秒 `/api/ops/entities` 轮询和 2.5 秒统计轮询
+  同步界面；SSE 重连后会重新拉取关键事件并按 `event_id` 去重。
+- `SortieDirector` 的托管/手动与队列操作保留在模型和测试层；当前 Web `start_fake`
+  只创建 `ScriptedDemoGenerator`，尚未提供手动 `SortieDirector` 的 Web 入口。

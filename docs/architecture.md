@@ -22,7 +22,7 @@ The core runtime is stdlib-only; tests are the only dev dependency.
 | Protocol | `stanag/*` | Envelope, JSON codec, adapter, semantic command validation | shared model |
 | Flight | `flight/*` | `FlightModel` protocol, carrier ops, dry-run dynamics, CASE I, FG codec | shared model |
 | Glue | `bridge.py`, `transport.py` | Fixed-step advance, event merging, in-memory/UDP endpoints | shared model, flight (lazy) |
-| Ops data | `ops.py` | SQLite event store, rules, demo catapult model, synthetic feed | stdlib only |
+| Ops data | `ops.py`, `ops_demos.py` | SQLite event store, rules, demo catapult model, fixed scripted demos and read-only replay director | stdlib only |
 | Apps | `scenario.py`, `demo.py`, `vsm.py`, `cucs.py`, `web.py`, `cli.py` | Scenario playback, UDP services, demo logs, dashboard, ops API | all lower layers |
 
 `stanag` never imports `flight`; `flight` never imports `stanag`. The VSM is
@@ -199,12 +199,12 @@ the same server as the flight dashboard.
 ```mermaid
 flowchart LR
   P[POST /api/ops/ingest] --> N[normalize]
-  G[fake generator] --> S[OpsStore.ingest]
+  G[ScriptedDemoGenerator] --> D[ScriptedDemoDirector fixed script] --> S[OpsStore.ingest]
   N --> S
   S --> E[enrich + rule pack]
   E --> DB[(SQLite ops.db)]
   DB --> Q[summary / events / dims / runs]
-  S -->|subscribers| SSE[ops_event SSE]
+  S -->|subscribers, committed inserts only| SSE[ops_event SSE]
   SSE --> UI[/ops UI]
   Q --> UI
 ```
@@ -229,46 +229,47 @@ peak G, limiter warnings (`END SPEED BELOW MINIMUM`, `PEAK G ABOVE LIMIT`,
 `LOW WOD`) and a GO/NO-GO decision. These numbers are illustrative, not
 operational data.
 
-**Sortie lifecycle** — `SortieDirector` replaces independent random event
-selection with a per-aircraft state machine:
+**Fixed scripted demos (current Web source)** — `ops_demos.py` defines three
+deterministic scripts: `recovery_cycle` (hangar → deck → launch → check-in →
+ball call → LSO → arrest → hangar), `waveoff_bolter` (waveoff → approach →
+bolter → approach → arrest) and `deck_emergency` (deck foul → launch NO-GO →
+maintenance discrepancy → relaunch → danger-close CAS, with intervening deck
+move and check-in steps). `ScriptedDemoDirector` starts from a fixed fleet
+snapshot and advances by script index; it has `supports_commands = False` and
+`read_only = True`. `ScriptedDemoGenerator` is a daemon thread that ingests
+`next_event()` through `OpsStore` at 0.1–20 events/s and loops until stopped.
+Restarting a script stops the previous instance and starts again from the same
+initial state and event sequence. Web `/ops` no longer displays random events.
+
+**Model-layer `SortieDirector` (tests / non-Web capability)** — `ops.py` also
+contains a per-aircraft state machine
 `HANGAR → DECK (DECK_READY) → LAUNCH → AIRBORNE → CHECK_IN → BALL_CALL → LSO_CALL →
 ARREST | WAVEOFF | BOLTER → (go-around → BALL_CALL → …) → ARREST → DECK →
-CLEAR_DECK → HANGAR → …`. Randomness chooses aircraft, mission, timing, launch
-GO/NO-GO, reasons and outcome, but transitions are causal: a waveoff/bolter can
-only be followed by a new approach, never by that aircraft's next catapult
-launch; NO-GO launches return to the deck; deck fouls and maintenance reschedule
-the launch. `auto_ops` (托管) keeps at most two `DECK_READY` aircraft, promotes
-one hangar aircraft at a time via `DECK_MOVE` events, and launches through a
-single catapult slot spaced 6–12 s apart; manual mode disables automatic
-promotion/launch so the operator drives each `to_deck`/`launch`/`to_hangar`
-step. Initial conditions mix hangar, deck-ready, airborne and approach aircraft.
+CLEAR_DECK → HANGAR → …` with `auto_ops` (托管) and manual command methods.
+Waveoff/bolter can only be followed by a new approach, never an immediate
+catapult launch. Its legacy `FakeEventGenerator` randomizes timing/aircraft
+choices and is retained **only for model tests**; `web.start_fake` never creates
+it.
 
-**Telemetry** — every event carries a nested `payload.state` with aircraft
-type, callsign, mission type, speed, altitude, VSI, glideslope/lineup error,
-AoA, G, throttle, fuel, heading, bank, pitch, gear, flaps, loadout, damage,
-clearance and wire. When no lifecycle event is due, the director emits a
-`TELEMETRY` event with jittered/evolving state. The stream is rate-limited
-(0.1–20 events/s total) and telemetry is non-key, so it never enters the
-key-event feed.
-
-**Fake generator** — a daemon thread asks the director for the next event,
-ingests it through the same store and lets the store subscriber broadcast the
-**processed** event to SSE. The HTTP layer must not also register an
-`on_event` callback; doing so emits every frame twice (covered by a regression
-test).
+**Telemetry** — lifecycle and scripted events carry a nested `payload.state`
+with aircraft type, callsign, mission type, speed, altitude, VSI,
+glideslope/lineup error, AoA, G, throttle, fuel, heading, bank, pitch, gear,
+flaps, loadout, damage, clearance and wire. Only key actionable events enter
+the key-event feed; ball/LSO/check-in/telemetry frames drive state and HUD.
 
 **HTTP surface** — `GET /ops` + `/ops/console.css` + `/ops/console.js`;
 `POST /api/ops/ingest`, `/api/ops/fake`, `/api/ops/catapult/simulate`,
 `/api/ops/command`; `GET /api/ops/{summary,entities,events,aircraft,pilots,
-missions,catapult,pipeline}` and `/api/ops/stream`. `entities` snapshots every
-aircraft's phase/action/full state and the current `ops_mode` under the
-director lock, so operator selection is independent of the simulated focus
-aircraft. `command` supports `auto|manual|to_deck|to_hangar|launch|clear|
-waveoff`; it mutates the director's state machine (hangar/deck moves, single
-catapult slot, approach-only clear/waveoff) before the resulting event is
-ingested. The stream sends `ops_meta` on connect and one `ops_event` per
-committed insert. The store is lazily opened so the original flight-dashboard
-tests stay file-free; tests use `ops_db_path=":memory:"`.
+missions,catapult,pipeline,demos}` and `/api/ops/stream`. While a scripted demo
+runs, `entities` returns `running`, `ops_mode`, `demo`, `read_only` and entity
+snapshots; when stopped it omits `demo`/`read_only` and serves latest stored
+states. `command` recognises `auto|manual|to_deck|to_hangar|launch|clear|waveoff`,
+but returns 400 for the read-only scripted director (and also 400 when the
+scripted feed is stopped). `simulate_catapult` rejects unknown `mode` values
+with `ValueError`, surfaced by the HTTP endpoint as 400. The stream sends
+`ops_meta` on connect and one `ops_event` per committed insert (idempotent
+duplicates do not rebroadcast). SQLite uses `check_same_thread=False` and an
+`RLock`; the store is lazily opened and tests use `ops_db_path=":memory:"`.
 
 **Frontend (`opsui/`)** — a rebuilt multi-entity operator station in three
 columns plus a bottom operations strip. Left: aircraft roster sorted by
@@ -290,9 +291,13 @@ Right: full state for the selected aircraft plus key events and operator
 commands. Bottom: a launch/recovery management panel with `托管/手动` mode and
 three live queues (机库 → 升甲板; 甲板待命 → 弹射/送机库; 进近/回收 → 许可/复飞),
 compact steam/EMALS catapult controls, recovery/readiness aggregates and data
-bus. SSE events never change the operator's selection; only clicks do. Only
-actionable event types enter the feed; ball/LSO/check-in/telemetry frames drive
-state and HUD only.
+bus (including fixed-demo selector and read-only status). During fixed demos
+operator command buttons stay disabled; control is read-only even if the view
+toggle is set to control. The UI keeps `statsDebounce` separate from the 2.5 s
+`statsTimer`, preserves `fake.demo`/`read_only` across entity polls, and merges
+key events by `event_id` after SSE reconnect. SSE events never change the
+operator's selection; only clicks do. Only actionable event types enter the
+feed; ball/LSO/check-in/telemetry frames drive state and HUD only.
 
 ## 10. Testing strategy
 
@@ -304,8 +309,9 @@ state and HUD only.
   timing, SSE frames via a raw socket, replay truncation.
 - Ops: store seeding/idempotency/rule enrichment, catapult GO/NO-GO bounds,
   sortie-cycle coherence (go-around cannot launch), full telemetry state,
-  entity snapshots and operator clear/waveoff/launch commands, fake-generator
-  throughput, duplicate-frame regression, ops REST endpoints, ops SSE stream,
+  entity snapshots, model-layer operator commands, scripted demo determinism
+  and read-only enforcement, unknown catapult mode rejection, legacy model
+  generator tests, duplicate-frame regression, ops REST endpoints, ops SSE stream,
   `/ops` assets.
 - Demo: five scenarios assert outcomes and on-deck arrest; coverage ~88%.
 

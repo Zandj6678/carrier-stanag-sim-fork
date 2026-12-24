@@ -4,7 +4,9 @@
 
 ## 怎么测试
 
-- [ ] `python -m pytest -q`
+<!-- 当前自动 CI workflow 尚未入库，合并前必须在本地跑全量 pytest，并在本栏贴结果。 -->
+- [ ] `python -m pytest -q`（原有 396 个基线用例 + 新增用例全部通过）
+- [ ] 前端 JS 改动通过 `node --check`（如涉 Vue 构建，写明 `npm run build`）
 - [ ] 手工验证（写清步骤）
 
 ## 影响范围
@@ -21,4 +23,5 @@
 - [ ] 新增功能有测试
 - [ ] README / docs 已同步
 - [ ] 没有提交 `.venv`、`data/*.db`、`.coverage`
+- [ ] 固定演示只读逻辑、核心 REST/SSE 契约和事件去重未被破坏
 - [ ] 已找至少 1 名组员 Review
