@@ -97,7 +97,7 @@ def _cmd_cucs(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    async def go() -> CucsClient:
+    async def go() -> CucsResult:
         endpoint = await open_udp_endpoint(
             args.host, 0, remote=(args.host, args.port)
         )

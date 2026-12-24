@@ -354,8 +354,9 @@ class FlightGearModel:
 
     def _cmd_reset(self, command: Command) -> CommandAck:
         initial = "final"
-        if hasattr(command.params, "get"):
-            initial = command.params.get("initial", "final")  # type: ignore[union-attr]
+        params = command.params
+        if hasattr(params, "get") and params.get("initial") is not None:  # type: ignore[union-attr]
+            initial = params["initial"]  # type: ignore[index]
         self.reset(initial)
         return CommandAck(command.sequence, command.type, True, "reset")
 

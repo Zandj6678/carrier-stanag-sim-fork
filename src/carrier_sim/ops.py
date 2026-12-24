@@ -116,6 +116,8 @@ def simulate_catapult(
     catapult or aircraft performance model.
     """
 
+    if not isinstance(mode, str) or mode.lower() not in {"steam", "emals"}:
+        raise ValueError(f"unsupported catapult mode {mode!r}; expected 'steam' or 'emals'")
     mode = mode.lower()
     weight_lb = max(20000.0, min(80000.0, _as_float(weight_lb, 46000.0)))
     wod_kt = max(0.0, min(45.0, _as_float(wod_kt, 25.0)))
@@ -345,6 +347,14 @@ class OpsStore:
         payload = raw.get("payload") or {}
         if not isinstance(payload, dict):
             payload = {"value": payload}
+
+        def optional_id(value: Any) -> str | None:
+            if value is None:
+                return None
+            if isinstance(value, (list, dict, tuple, set)):
+                raise ValueError("event identifier fields must be scalar")
+            return str(value)
+
         return {
             "event_id": event_id,
             "event_time": event_time,
@@ -352,11 +362,11 @@ class OpsStore:
             "source": source if source in EVENT_SOURCES else "API",
             "type": type_,
             "severity": severity,
-            "mission_id": raw.get("mission_id"),
-            "sortie_id": raw.get("sortie_id"),
-            "aircraft_id": raw.get("aircraft_id"),
-            "pilot_id": raw.get("pilot_id"),
-            "phase": raw.get("phase"),
+            "mission_id": optional_id(raw.get("mission_id")),
+            "sortie_id": optional_id(raw.get("sortie_id")),
+            "aircraft_id": optional_id(raw.get("aircraft_id")),
+            "pilot_id": optional_id(raw.get("pilot_id")),
+            "phase": optional_id(raw.get("phase")),
             "payload": payload,
             "rule_pack": RULE_VERSION,
         }
@@ -419,9 +429,13 @@ class OpsStore:
             clauses.append("source = ?")
             params.append(source.upper())
         if key_only:
-            placeholders = ",".join("?" for _ in KEY_EVENT_TYPES)
-            clauses.append(f"type IN ({placeholders})")
-            params.extend(KEY_EVENT_TYPES)
+            key_types = tuple(t for t in KEY_EVENT_TYPES if t != "CAS_BRIEF")
+            placeholders = ",".join("?" for _ in key_types)
+            clauses.append(
+                f"(type IN ({placeholders}) OR "
+                "(type = 'CAS_BRIEF' AND payload LIKE '%\"danger_close\"%true%'))"
+            )
+            params.extend(key_types)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY event_time DESC LIMIT ?"
@@ -435,27 +449,26 @@ class OpsStore:
         return rows
 
     def latest_aircraft_states(self) -> dict[str, dict[str, Any]]:
-        """Latest stored state payload for each aircraft (not limited to 500 rows)."""
+        """Latest stored event carrying a non-empty state, per aircraft."""
         rows = self._rows(
-            """SELECT e.aircraft_id, e.payload
-               FROM events e
-               WHERE e.aircraft_id IS NOT NULL
-                 AND e.rowid = (
-                     SELECT e2.rowid FROM events e2
-                     WHERE e2.aircraft_id = e.aircraft_id
-                     ORDER BY e2.event_time DESC, e2.rowid DESC
-                     LIMIT 1
-                 )"""
+            """SELECT aircraft_id, payload
+               FROM events
+               WHERE aircraft_id IS NOT NULL
+                 AND payload LIKE '%"state"%'
+               ORDER BY event_time DESC, rowid DESC"""
         )
         latest: dict[str, dict[str, Any]] = {}
         for row in rows:
+            aircraft_id = row["aircraft_id"]
+            if aircraft_id in latest:
+                continue
             try:
                 payload = json.loads(row["payload"])
             except (TypeError, json.JSONDecodeError):
                 continue
             state = payload.get("state") if isinstance(payload, dict) else None
             if isinstance(state, dict) and state:
-                latest[row["aircraft_id"]] = state
+                latest[aircraft_id] = state
         return latest
 
     def aircraft(self) -> list[dict[str, Any]]:

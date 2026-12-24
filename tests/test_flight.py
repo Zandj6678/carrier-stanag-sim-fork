@@ -538,6 +538,14 @@ def test_fg_model_request_landing_denied_far() -> None:
     assert [e.type for e in report.events] == [EventType.CLEARANCE_DENIED]
 
 
+def test_fg_model_reset_none_initial_defaults_to_final() -> None:
+    model = FlightGearModel(CFG)
+    model.reset("deck")
+    ack = model.apply_command(cmd(CommandType.RESET, {"initial": None}))
+    assert ack.accepted is True
+    assert model.snapshot().mode is Mode.APPROACH
+
+
 def test_fg_model_go_around_and_step() -> None:
     model = FlightGearModel(CFG)
     model.snapshot()

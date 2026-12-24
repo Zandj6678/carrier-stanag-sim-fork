@@ -22,38 +22,39 @@
 15. `src/carrier_sim/cli.py` (161 行)
 16. `src/carrier_sim/config.py` (152 行)
 17. `src/carrier_sim/cucs.py` (138 行)
-18. `src/carrier_sim/demo.py` (208 行)
+18. `src/carrier_sim/demo.py` (210 行)
 19. `src/carrier_sim/flight/__init__.py` (39 行)
 20. `src/carrier_sim/flight/carrier.py` (127 行)
-21. `src/carrier_sim/flight/dry_run.py` (903 行)
-22. `src/carrier_sim/flight/flightgear.py` (420 行)
+21. `src/carrier_sim/flight/dry_run.py` (896 行)
+22. `src/carrier_sim/flight/flightgear.py` (421 行)
 23. `src/carrier_sim/flight/model.py` (36 行)
 24. `src/carrier_sim/flight/pattern.py` (189 行)
 25. `src/carrier_sim/messages.py` (340 行)
-26. `src/carrier_sim/ops.py` (1282 行)
-27. `src/carrier_sim/opsui/console.css` (366 行)
-28. `src/carrier_sim/opsui/console.js` (2079 行)
-29. `src/carrier_sim/opsui/index.html` (226 行)
-30. `src/carrier_sim/scenario.py` (180 行)
-31. `src/carrier_sim/stanag/__init__.py` (36 行)
-32. `src/carrier_sim/stanag/adapter.py` (317 行)
-33. `src/carrier_sim/stanag/codec.py` (85 行)
-34. `src/carrier_sim/stanag/constants.py` (24 行)
-35. `src/carrier_sim/stanag/messages.py` (154 行)
-36. `src/carrier_sim/transport.py` (176 行)
-37. `src/carrier_sim/vsm.py` (203 行)
-38. `src/carrier_sim/web.py` (1108 行)
-39. `src/carrier_sim/webui/app.js` (1269 行)
-40. `src/carrier_sim/webui/index.html` (175 行)
-41. `src/carrier_sim/webui/style.css` (737 行)
-42. `tests/test_bridge.py` (205 行)
-43. `tests/test_carrier.py` (143 行)
-44. `tests/test_e2e.py` (296 行)
-45. `tests/test_flight.py` (603 行)
-46. `tests/test_ops.py` (757 行)
-47. `tests/test_pattern.py` (608 行)
-48. `tests/test_stanag.py` (690 行)
-49. `tests/test_web.py` (291 行)
+26. `src/carrier_sim/ops.py` (1295 行)
+27. `src/carrier_sim/ops_demos.py` (410 行)
+28. `src/carrier_sim/opsui/console.css` (366 行)
+29. `src/carrier_sim/opsui/console.js` (2152 行)
+30. `src/carrier_sim/opsui/index.html` (231 行)
+31. `src/carrier_sim/scenario.py` (184 行)
+32. `src/carrier_sim/stanag/__init__.py` (36 行)
+33. `src/carrier_sim/stanag/adapter.py` (317 行)
+34. `src/carrier_sim/stanag/codec.py` (85 行)
+35. `src/carrier_sim/stanag/constants.py` (24 行)
+36. `src/carrier_sim/stanag/messages.py` (154 行)
+37. `src/carrier_sim/transport.py` (176 行)
+38. `src/carrier_sim/vsm.py` (212 行)
+39. `src/carrier_sim/web.py` (1133 行)
+40. `src/carrier_sim/webui/app.js` (1269 行)
+41. `src/carrier_sim/webui/index.html` (175 行)
+42. `src/carrier_sim/webui/style.css` (737 行)
+43. `tests/test_bridge.py` (205 行)
+44. `tests/test_carrier.py` (143 行)
+45. `tests/test_e2e.py` (296 行)
+46. `tests/test_flight.py` (611 行)
+47. `tests/test_ops.py` (837 行)
+48. `tests/test_pattern.py` (608 行)
+49. `tests/test_stanag.py` (690 行)
+50. `tests/test_web.py` (291 行)
 
 ## 1. `.github/pull_request_template.md`
 
@@ -654,7 +655,7 @@ def _cmd_cucs(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    async def go() -> CucsClient:
+    async def go() -> CucsResult:
         endpoint = await open_udp_endpoint(
             args.host, 0, remote=(args.host, args.port)
         )
@@ -1178,6 +1179,8 @@ def run_demo(
 
     tail = bridge.flush()
     state = tail
+    if tail.events:
+        reports.append(tail)
     for event in tail.events:
         emit(_format_event(event))
         events.append(event)
@@ -1307,7 +1310,7 @@ REASON_DECK_BUSY = "deck busy"
 
 
 def wrap180(angle_deg: float) -> float:
-    """Wrap an angle difference into ``(-180, 180]`` degrees."""
+    """Wrap an angle difference into ``[-180, 180)`` degrees."""
     return (angle_deg + 180.0) % 360.0 - 180.0
 
 
@@ -1569,8 +1572,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd: Optional[float] = None
         self._target_alt = config.pattern_altitude
         self._nav_target: Optional[Tuple[float, float]] = None
-        # guard that stops a wave-off from immediately re-touching down
-        self._deck_touchdown_suppressed = False
         # CASE I pattern / LSO state
         self._pattern: Optional[CaseIPattern] = None
         self._pattern_handoff = False
@@ -1598,7 +1599,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd = None
         self._target_alt = cfg.pattern_altitude
         self._nav_target = None
-        self._deck_touchdown_suppressed = False
         self._pattern = None
         self._pattern_handoff = False
         self._lso_last_call = ""
@@ -2125,9 +2125,6 @@ class DryRunFlightModel(FlightModel):
             self._gear_down = False
             self._flaps = 0.0
 
-        if self._deck_touchdown_suppressed and self._altitude > cfg.deck_altitude + 5.0:
-            self._deck_touchdown_suppressed = False
-
     def _handle_touchdown(self) -> None:
         cfg = self.config
         on_deck = (
@@ -2186,7 +2183,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd = None
         self._nav_target = None
         self._pattern = None
-        self._deck_touchdown_suppressed = True
 
     def _handle_sea_crash(self) -> None:
         self._mode = Mode.CRASH
@@ -2674,8 +2670,9 @@ class FlightGearModel:
 
     def _cmd_reset(self, command: Command) -> CommandAck:
         initial = "final"
-        if hasattr(command.params, "get"):
-            initial = command.params.get("initial", "final")  # type: ignore[union-attr]
+        params = command.params
+        if hasattr(params, "get") and params.get("initial") is not None:  # type: ignore[union-attr]
+            initial = params["initial"]  # type: ignore[index]
         self.reset(initial)
         return CommandAck(command.sequence, command.type, True, "reset")
 
@@ -3441,6 +3438,8 @@ def simulate_catapult(
     catapult or aircraft performance model.
     """
 
+    if not isinstance(mode, str) or mode.lower() not in {"steam", "emals"}:
+        raise ValueError(f"unsupported catapult mode {mode!r}; expected 'steam' or 'emals'")
     mode = mode.lower()
     weight_lb = max(20000.0, min(80000.0, _as_float(weight_lb, 46000.0)))
     wod_kt = max(0.0, min(45.0, _as_float(wod_kt, 25.0)))
@@ -3670,6 +3669,14 @@ class OpsStore:
         payload = raw.get("payload") or {}
         if not isinstance(payload, dict):
             payload = {"value": payload}
+
+        def optional_id(value: Any) -> str | None:
+            if value is None:
+                return None
+            if isinstance(value, (list, dict, tuple, set)):
+                raise ValueError("event identifier fields must be scalar")
+            return str(value)
+
         return {
             "event_id": event_id,
             "event_time": event_time,
@@ -3677,11 +3684,11 @@ class OpsStore:
             "source": source if source in EVENT_SOURCES else "API",
             "type": type_,
             "severity": severity,
-            "mission_id": raw.get("mission_id"),
-            "sortie_id": raw.get("sortie_id"),
-            "aircraft_id": raw.get("aircraft_id"),
-            "pilot_id": raw.get("pilot_id"),
-            "phase": raw.get("phase"),
+            "mission_id": optional_id(raw.get("mission_id")),
+            "sortie_id": optional_id(raw.get("sortie_id")),
+            "aircraft_id": optional_id(raw.get("aircraft_id")),
+            "pilot_id": optional_id(raw.get("pilot_id")),
+            "phase": optional_id(raw.get("phase")),
             "payload": payload,
             "rule_pack": RULE_VERSION,
         }
@@ -3744,9 +3751,13 @@ class OpsStore:
             clauses.append("source = ?")
             params.append(source.upper())
         if key_only:
-            placeholders = ",".join("?" for _ in KEY_EVENT_TYPES)
-            clauses.append(f"type IN ({placeholders})")
-            params.extend(KEY_EVENT_TYPES)
+            key_types = tuple(t for t in KEY_EVENT_TYPES if t != "CAS_BRIEF")
+            placeholders = ",".join("?" for _ in key_types)
+            clauses.append(
+                f"(type IN ({placeholders}) OR "
+                "(type = 'CAS_BRIEF' AND payload LIKE '%\"danger_close\"%true%'))"
+            )
+            params.extend(key_types)
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY event_time DESC LIMIT ?"
@@ -3760,27 +3771,26 @@ class OpsStore:
         return rows
 
     def latest_aircraft_states(self) -> dict[str, dict[str, Any]]:
-        """Latest stored state payload for each aircraft (not limited to 500 rows)."""
+        """Latest stored event carrying a non-empty state, per aircraft."""
         rows = self._rows(
-            """SELECT e.aircraft_id, e.payload
-               FROM events e
-               WHERE e.aircraft_id IS NOT NULL
-                 AND e.rowid = (
-                     SELECT e2.rowid FROM events e2
-                     WHERE e2.aircraft_id = e.aircraft_id
-                     ORDER BY e2.event_time DESC, e2.rowid DESC
-                     LIMIT 1
-                 )"""
+            """SELECT aircraft_id, payload
+               FROM events
+               WHERE aircraft_id IS NOT NULL
+                 AND payload LIKE '%"state"%'
+               ORDER BY event_time DESC, rowid DESC"""
         )
         latest: dict[str, dict[str, Any]] = {}
         for row in rows:
+            aircraft_id = row["aircraft_id"]
+            if aircraft_id in latest:
+                continue
             try:
                 payload = json.loads(row["payload"])
             except (TypeError, json.JSONDecodeError):
                 continue
             state = payload.get("state") if isinstance(payload, dict) else None
             if isinstance(state, dict) and state:
-                latest[row["aircraft_id"]] = state
+                latest[aircraft_id] = state
         return latest
 
     def aircraft(self) -> list[dict[str, Any]]:
@@ -4607,7 +4617,422 @@ class FakeEventGenerator:
             self._stop.wait(1.0 / self.rate)
 ````
 
-## 27. `src/carrier_sim/opsui/console.css`
+## 27. `src/carrier_sim/ops_demos.py`
+
+````python
+"""Deterministic, publicly-modelled carrier operation demos.
+
+The random ``SortieDirector`` is useful for fuzzing, but a classroom demo needs
+the same event sequence every time.  These three scripts use the same public
+event vocabulary as the rest of the project (deck move, catapult launch,
+check-in, ball call, LSO call, waveoff, bolter, arrest, deck foul, maintenance
+discrepancy, CAS brief) and are documented in ``docs/DEMO_EVENTS.md``.
+
+Nothing here reproduces a classified or unverified incident.
+"""
+
+from __future__ import annotations
+
+import threading
+import uuid
+from typing import Any, Callable
+
+from .ops import (
+    AIRCRAFT_SEED,
+    MISSION_SEED,
+    PILOT_SEED,
+    OpsStore,
+    _utc_now,
+)
+
+
+DEMO_SPECS: dict[str, dict[str, Any]] = {
+    "recovery_cycle": {
+        "name": "演示 1 · 常规弹射与回收循环",
+        "description": "机库 → 升甲板 → 弹射 → 报到 → 球叫 → LSO → 拦阻 → 送回机库",
+        "reference": "公开航母作业流程中的弹射、着舰信号与拦阻回收事件类型",
+    },
+    "waveoff_bolter": {
+        "name": "演示 2 · 复飞与逃逸复飞",
+        "description": "进近复飞 → 重新进近 → 未挂索逃逸 → 再次进近 → 正常拦阻",
+        "reference": "公开 LSO 着舰分级资料中的 WAVEOFF / BOLTER / ARREST 处置",
+    },
+    "deck_emergency": {
+        "name": "演示 3 · 甲板异常与弹射中止",
+        "description": "升甲板 → 甲板异物 → 弹射 NO-GO → 维修异常 → 重新弹射 → 近距 CAS",
+        "reference": "公开航母甲板作业中的 DECK_FOUL、维护异常、弹射中止与 CAS 风险通报",
+    },
+}
+
+
+def _base_state(ac: tuple, pilot: tuple, mission: tuple) -> dict[str, Any]:
+    aircraft_id, type_, squadron, status, fuel, ordnance, mission_id, _, discrepancy = ac
+    damage = discrepancy if discrepancy and discrepancy != "-" else "NONE"
+    return {
+        "aircraft_type": type_,
+        "squadron": squadron,
+        "callsign": pilot[1],
+        "mission_type": mission[1],
+        "speed_kt": 0.0,
+        "alt_ft": 0.0,
+        "vsi_fpm": 0.0,
+        "glideslope_error_deg": 0.0,
+        "lineup_m": 0.0,
+        "aoa_deg": 0.0,
+        "g": 1.0,
+        "throttle_pct": 0,
+        "fuel_pct": float(fuel),
+        "heading_deg": 90.0,
+        "bank_deg": 0.0,
+        "pitch_deg": 0.0,
+        "gear": "UP",
+        "flaps": "UP",
+        "loadout": ordnance or "—",
+        "damage": damage,
+        "clearance": "—",
+        "wire": None,
+        "phase": "HANGAR",
+    }
+
+
+def _initial_entities() -> dict[str, dict[str, Any]]:
+    entities: dict[str, dict[str, Any]] = {}
+    for index, ac in enumerate(AIRCRAFT_SEED):
+        pilot = PILOT_SEED[index % len(PILOT_SEED)]
+        mission = MISSION_SEED[index % len(MISSION_SEED)]
+        state = _base_state(ac, pilot, mission)
+        if ac[3] == "NMC":
+            state.update({"phase": "MAINT", "damage": ac[8] or "MAINTENANCE"})
+        entities[ac[0]] = {
+            "aircraft_id": ac[0],
+            "pilot_id": pilot[0],
+            "callsign": pilot[1],
+            "type": ac[1],
+            "squadron": ac[2],
+            "mission_id": mission[0],
+            "mission_type": mission[1],
+            "phase": state["phase"],
+            "action": state["phase"],
+            "status": ac[3],
+            "retries": 0,
+            "state": state,
+        }
+    return entities
+
+
+def _deck(state: dict[str, Any], action: str = "DECK_READY") -> None:
+    state.update({
+        "speed_kt": 0.0, "alt_ft": 0.0, "vsi_fpm": 0.0,
+        "aoa_deg": 0.0, "g": 1.0, "throttle_pct": 0,
+        "heading_deg": 90.0, "bank_deg": 0.0, "pitch_deg": 0.0,
+        "gear": "DOWN", "flaps": "FULL", "clearance": "—", "wire": None,
+    })
+
+
+def _approach(state: dict[str, Any]) -> None:
+    state.update({
+        "speed_kt": 135.0, "alt_ft": 620.0, "vsi_fpm": -710.0,
+        "glideslope_error_deg": 0.0, "lineup_m": 0.0, "aoa_deg": 8.2,
+        "g": 1.0, "throttle_pct": 62, "heading_deg": 90.0,
+        "bank_deg": 0.0, "pitch_deg": 3.6, "gear": "DOWN",
+        "flaps": "FULL", "clearance": "CLEARED", "wire": None,
+    })
+
+
+def _airborne(state: dict[str, Any], phase: str = "AIRBORNE") -> None:
+    state.update({
+        "speed_kt": 300.0, "alt_ft": 5000.0, "vsi_fpm": 0.0,
+        "glideslope_error_deg": 0.0, "lineup_m": 0.0, "aoa_deg": 4.0,
+        "g": 1.0, "throttle_pct": 65, "heading_deg": 90.0,
+        "bank_deg": 0.0, "pitch_deg": 0.0, "gear": "UP",
+        "flaps": "UP", "clearance": "—", "wire": None,
+    })
+    state["phase"] = phase
+
+
+def _step(
+    aircraft_id: str,
+    event_type: str,
+    phase: str,
+    action: str,
+    source: str = "SIM",
+    severity: str = "info",
+    payload: dict[str, Any] | None = None,
+    state_patch: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "aircraft_id": aircraft_id,
+        "type": event_type,
+        "phase": phase,
+        "action": action,
+        "source": source,
+        "severity": severity,
+        "payload": payload or {},
+        "state": state_patch or {},
+    }
+
+
+DEMO_SCRIPTS: dict[str, list[dict[str, Any]]] = {
+    "recovery_cycle": [
+        _step("FA18-112", "DECK_MOVE", "DECK", "DECK_READY", "DECK",
+              payload={"direction": "up", "reason": "AUTO"}),
+        _step("FA18-112", "CATAPULT_LAUNCH", "AIRBORNE", "CHECK_IN", "SIM",
+              payload={
+                  "mode": "steam", "weight_lb": 47000, "wod_kt": 27,
+                  "pressure_psi": 3800, "energy_mj": 80, "stroke_m": 95,
+              },
+              state_patch={"speed_kt": 148.0, "alt_ft": 80.0, "vsi_fpm": 3000.0,
+                           "gear": "UP", "flaps": "UP"}),
+        _step("FA18-112", "CHECK_IN", "MARSHAL", "CHECK_IN", "SIM",
+              payload={"marshal_alt_ft": 5000}),
+        _step("FA18-112", "BALL_CALL", "FINAL", "BALL", "SIM",
+              payload={"glideslope_error_deg": 0.0, "lineup_m": 0.0, "sink_fpm": 710}),
+        _step("FA18-112", "LSO_CALL", "FINAL", "LSO", "LSO", "caution",
+              payload={"call": "ROGER BALL"}),
+        _step("FA18-112", "ARREST", "DECK", "CLEAR_DECK", "LSO",
+              payload={"sink_fpm": 710, "wire": 3, "grade": "OK"},
+              state_patch={"clearance": "—", "wire": 3}),
+        _step("FA18-112", "DECK_MOVE", "HANGAR", "HANGAR", "DECK",
+              payload={"direction": "down", "reason": "CLEAR"},
+              state_patch={"gear": "UP", "flaps": "UP"}),
+    ],
+    "waveoff_bolter": [
+        _step("FA18-116", "WAVEOFF", "GO_AROUND", "BALL", "LSO", "warning",
+              payload={"reason": "LINEUP"},
+              state_patch={"speed_kt": 155.0, "alt_ft": 420.0, "vsi_fpm": 2500.0,
+                           "clearance": "WAVEOFF", "gear": "DOWN", "flaps": "HALF"}),
+        _step("FA18-116", "BALL_CALL", "FINAL", "BALL", "SIM",
+              payload={"glideslope_error_deg": 0.1, "lineup_m": 1.2, "sink_fpm": 730}),
+        _step("FA18-116", "LSO_CALL", "FINAL", "LSO", "LSO", "caution",
+              payload={"call": "POWER"}),
+        _step("FA18-116", "BOLTER", "GO_AROUND", "BALL", "LSO", "warning",
+              payload={"reason": "MISSED WIRES"},
+              state_patch={"speed_kt": 150.0, "alt_ft": 380.0, "vsi_fpm": 2300.0,
+                           "clearance": "WAVEOFF", "gear": "DOWN", "flaps": "HALF"}),
+        _step("FA18-116", "BALL_CALL", "FINAL", "BALL", "SIM",
+              payload={"glideslope_error_deg": 0.0, "lineup_m": 0.4, "sink_fpm": 705}),
+        _step("FA18-116", "LSO_CALL", "FINAL", "LSO", "LSO", "caution",
+              payload={"call": "ROGER BALL"}),
+        _step("FA18-116", "ARREST", "DECK", "CLEAR_DECK", "LSO",
+              payload={"sink_fpm": 705, "wire": 2, "grade": "OK"},
+              state_patch={"clearance": "—", "wire": 2}),
+    ],
+    "deck_emergency": [
+        _step("FA18-114", "DECK_MOVE", "DECK", "DECK_READY", "DECK",
+              payload={"direction": "up", "reason": "MAINT COMPLETE"},
+              state_patch={"damage": "NONE"}),
+        _step("FA18-114", "DECK_FOUL", "DECK", "DECK_READY", "DECK", "warning",
+              payload={"reason": "FOD"}),
+        _step("FA18-114", "CATAPULT_LAUNCH", "DECK", "DECK_READY", "SIM", "warning",
+              payload={
+                  "mode": "steam", "weight_lb": 51000, "wod_kt": 12,
+                  "pressure_psi": 2100, "energy_mj": 30, "stroke_m": 95,
+              }),
+        _step("FA18-118", "MAINT_DISCREPANCY", "MAINT", "MAINT", "MAINT", "warning",
+              payload={"description": "HYDRAULIC LEAK"},
+              state_patch={"damage": "HYDRAULIC LEAK"}),
+        _step("FA18-114", "CATAPULT_LAUNCH", "AIRBORNE", "CHECK_IN", "SIM",
+              payload={
+                  "mode": "steam", "weight_lb": 47000, "wod_kt": 27,
+                  "pressure_psi": 3900, "energy_mj": 80, "stroke_m": 95,
+              },
+              state_patch={"speed_kt": 148.0, "alt_ft": 80.0, "vsi_fpm": 3000.0,
+                           "gear": "UP", "flaps": "UP"}),
+        _step("FA18-114", "CHECK_IN", "MARSHAL", "CHECK_IN", "SIM",
+              payload={"marshal_alt_ft": 5000}),
+        _step("FA18-114", "CAS_BRIEF", "CAS", "CAS", "FAC", "warning",
+              payload={
+                  "target": "TECHNICAL / 2 VEHICLES",
+                  "target_location": "4QFJ12345678",
+                  "friendlies": {"distance_m": 180, "danger_close": True},
+                  "laser_code": "1688",
+              }),
+    ],
+}
+
+
+class ScriptedDemoDirector:
+    """Read-only deterministic actor with the same snapshot API as SortieDirector."""
+
+    def __init__(self, demo: str = "recovery_cycle") -> None:
+        if demo not in DEMO_SCRIPTS:
+            raise ValueError(f"unknown demo {demo!r}")
+        self.demo = demo
+        self.auto_ops = True
+        self.supports_commands = False
+        self._lock = threading.RLock()
+        self._entities = _initial_entities()
+        self._index = 0
+        self._cycle = 0
+        self._prepare_aircraft()
+
+    def _prepare_aircraft(self) -> None:
+        ids = {step["aircraft_id"] for step in DEMO_SCRIPTS[self.demo]}
+        if self.demo == "recovery_cycle":
+            self._entities["FA18-112"]["phase"] = "HANGAR"
+        elif self.demo == "waveoff_bolter":
+            entity = self._entities["FA18-116"]
+            entity["phase"] = "FINAL"
+            entity["state"]["phase"] = "FINAL"
+            _approach(entity["state"])
+        elif self.demo == "deck_emergency":
+            self._entities["FA18-118"]["phase"] = "MAINT"
+            self._entities["FA18-118"]["state"]["phase"] = "MAINT"
+        for aircraft_id in ids:
+            entity = self._entities[aircraft_id]
+            entity["state"]["phase"] = entity["phase"]
+
+    def reset(self) -> None:
+        self._entities = _initial_entities()
+        self._prepare_aircraft()
+
+    def next_event(self) -> dict[str, Any]:
+        with self._lock:
+            steps = DEMO_SCRIPTS[self.demo]
+            if self._index >= len(steps):
+                self._cycle += 1
+                self._index = 0
+                self.reset()
+            index = self._index
+            step = steps[index]
+            self._index += 1
+            aircraft_id = step["aircraft_id"]
+            entity = self._entities[aircraft_id]
+            state = entity["state"]
+            phase = step["phase"]
+            entity["phase"] = phase
+            state["phase"] = phase
+            entity["action"] = step["action"]
+            patch = dict(step["state"])
+            if phase in {"HANGAR", "MAINT"}:
+                state.update({"speed_kt": 0.0, "alt_ft": 0.0, "vsi_fpm": 0.0,
+                              "gear": "UP", "flaps": "UP"})
+            elif phase == "DECK":
+                _deck(state)
+            elif phase in {"APPROACH", "FINAL", "GROOVE"}:
+                _approach(state)
+            elif phase in {"AIRBORNE", "MARSHAL", "GO_AROUND", "CAS"}:
+                _airborne(state, phase)
+            state.update(patch)
+            payload = dict(step["payload"])
+            payload["state"] = dict(state)
+            return {
+                "event_id": f"demo-{self.demo}-{self._cycle}-{index}",
+                "event_time": _utc_now(),
+                "source": step["source"],
+                "type": step["type"],
+                "severity": step["severity"],
+                "mission_id": entity["mission_id"],
+                "aircraft_id": aircraft_id,
+                "pilot_id": entity["pilot_id"],
+                "phase": phase,
+                "payload": payload,
+            }
+
+    def snapshot_entities(self) -> list[dict[str, Any]]:
+        with self._lock:
+            priority = {
+                "FINAL": 0, "APPROACH": 1, "GROOVE": 2, "GO_AROUND": 3,
+                "AIRBORNE": 4, "MARSHAL": 5, "DECK": 6, "HANGAR": 7, "MAINT": 8,
+            }
+            entities = []
+            for entity in self._entities.values():
+                item = dict(entity)
+                item["state"] = dict(entity["state"])
+                item["state"]["phase"] = entity["phase"]
+                entities.append(item)
+            entities.sort(key=lambda item: (
+                priority.get(item["phase"], 9), item.get("callsign") or ""
+            ))
+            return entities
+
+    def set_auto_ops(self, enabled: bool) -> bool:
+        with self._lock:
+            self.auto_ops = bool(enabled)
+            return self.auto_ops
+
+    # Read-only demo: operator commands are rejected by the API.
+    def force_waveoff(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def force_clearance(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def force_to_deck(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def force_to_hangar(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def force_launch(self, *args: Any, **kwargs: Any) -> bool:
+        return False
+
+
+class ScriptedDemoGenerator:
+    """Background event feed for one deterministic demo script."""
+
+    def __init__(self, store: OpsStore, demo: str = "recovery_cycle",
+                 rate: float = 2.0, loop: bool = True) -> None:
+        if demo not in DEMO_SCRIPTS:
+            raise ValueError(f"unknown demo {demo!r}")
+        self.store = store
+        self.demo = demo
+        self.loop = loop
+        self.read_only = True
+        self.rate = max(0.1, min(20.0, float(rate)))
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._director: ScriptedDemoDirector | None = None
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> None:
+        if self.running:
+            return
+        self._director = ScriptedDemoDirector(self.demo)
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="scripted-demo", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+        self._thread = None
+
+    def director(self) -> ScriptedDemoDirector:
+        if self._director is None:
+            self._director = ScriptedDemoDirector(self.demo)
+        return self._director
+
+    def generate(self) -> dict[str, Any]:
+        return self.director().next_event()
+
+    def snapshot_entities(self) -> list[dict[str, Any]]:
+        return self.director().snapshot_entities()
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            director = self.director()
+            if not self.loop and director._index >= len(DEMO_SCRIPTS[self.demo]):
+                break
+            event = self.generate()
+            self.store.ingest(event)
+            self._stop.wait(1.0 / self.rate)
+
+
+def demo_list() -> list[dict[str, str]]:
+    return [
+        {"id": key, "name": spec["name"], "description": spec["description"],
+         "reference": spec["reference"]}
+        for key, spec in DEMO_SPECS.items()
+    ]
+````
+
+## 28. `src/carrier_sim/opsui/console.css`
 
 ````css
 /* CVN-73 carrier operations console — rebuilt tactical layout. */
@@ -4978,7 +5403,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 }
 ````
 
-## 28. `src/carrier_sim/opsui/console.js`
+## 29. `src/carrier_sim/opsui/console.js`
 
 ````javascript
 /* CVN-73 carrier operations console — multi-entity control + true 3D view.
@@ -5069,7 +5494,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     summary: null,
     pipeline: null,
     missions: [],
-    fake: { running: false, rate: 0 },
+    fake: { running: false, rate: 0, demo: null, read_only: true },
     opsMode: "auto",
     lso: {},
     mode: "steam",
@@ -5078,6 +5503,9 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     refreshing: false,
     entityTimer: 0,
     statsTimer: 0,
+    statsDebounce: 0,
+    statsRefreshing: false,
+    statsSeq: 0,
     scene: {
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1,
       yaw: 0.0, pitch: 0.08, distance: 1.0,
@@ -5280,13 +5708,20 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
         const id = fresh.aircraft_id;
         const sseSeen = (state.entityRevs || {})[id] || 0;
         const sseBefore = revBefore[id] || 0;
-        if (sseSeen > sseBefore && previous.has(id)) return previous.get(id);
+        if (sseSeen > sseBefore && previous.has(id)) {
+          const prev = previous.get(id);
+          return { ...fresh, phase: prev.phase, state: prev.state, action: prev.action };
+        }
         return fresh;
       });
       state.opsMode = data.ops_mode || state.opsMode || "auto";
+      // Preserve demo/read_only: the entities endpoint only carries them in
+      // some shapes, and dropping them flickers the command buttons every poll.
       state.fake = {
+        ...state.fake,
         running: Boolean(data.running),
-        rate: state.fake.rate || 0,
+        ...(data.read_only !== undefined ? { read_only: Boolean(data.read_only) } : {}),
+        ...(data.demo !== undefined ? { demo: data.demo } : {}),
       };
       chooseDefaultEntity();
       renderEntities();
@@ -5345,7 +5780,8 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       ? zh(LSO_ZH, state.lso[state.selectedId]) : "—";
     $("#clearanceText").textContent = zh(CLEARANCE_ZH, st.clearance);
 
-    const controllable = state.authority === "control" && entity;
+    const canOperate = Boolean(state.fake.running && !state.fake.read_only);
+    const controllable = state.authority === "control" && entity && canOperate;
     const commandApproach = entity
       && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
     const deck = entity && phaseGroup(entity.phase) === "deck";
@@ -5408,7 +5844,10 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     setCount("#hangarCount", hangar.length);
     setCount("#deckCount", deck.length);
     setCount("#airCount", air.length);
-    const can = state.authority === "control";
+    const can = state.authority === "control" && state.fake.running && !state.fake.read_only;
+    for (const button of $$("#opsModeSeg button")) {
+      button.disabled = !can;
+    }
     const row = (entity, buttons) => {
       const st = entity.state || {};
       const btns = buttons.map(([cmd, text, cls, disabled]) => (
@@ -5525,6 +5964,11 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
         || (event.type === "WAVEOFF" || event.type === "BOLTER" ? "GO_AROUND" : event.phase)
         || entity.phase;
       state.entityRevs[event.aircraft_id] = (state.entityRevs[event.aircraft_id] || 0) + 1;
+      if (event.type === "WAVEOFF" || event.type === "BOLTER") entity.action = "BALL";
+      else if (event.type === "ARREST") entity.action = "CLEAR_DECK";
+      else if (event.type === "DECK_MOVE") {
+        entity.action = (event.payload && event.payload.direction === "down") ? "HANGAR" : "DECK_READY";
+      } else if (event.type === "CATAPULT_LAUNCH") entity.action = "CHECK_IN";
       if (event.aircraft_id === state.selectedId) renderSelected();
       renderEntities();
     }
@@ -5542,19 +5986,35 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
   }
 
   // ------------------------------------------------------------------- stats
+  function scheduleStatsRefresh() {
+    // Debounce handle only: the 2.5 s polling interval lives on
+    // state.statsTimer and must not be clobbered here.
+    if (state.statsDebounce) return;
+    state.statsDebounce = setTimeout(() => {
+      state.statsDebounce = 0;
+      refreshStats();
+    }, 800);
+  }
+
   async function refreshStats() {
+    if (state.statsRefreshing) return;
+    state.statsRefreshing = true;
+    const token = ++state.statsSeq;
     try {
       const [summary, pipeline, missions] = await Promise.all([
         getJSON("/api/ops/summary"),
         getJSON("/api/ops/pipeline"),
         getJSON("/api/ops/missions"),
       ]);
+      if (token !== state.statsSeq) return;
       state.summary = summary;
       state.pipeline = pipeline;
       state.missions = missions.missions || [];
       renderStats();
     } catch (_err) {
       /* API chip already reflects connectivity */
+    } finally {
+      state.statsRefreshing = false;
     }
   }
 
@@ -5604,9 +6064,14 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 
     const fake = state.fake || {};
     $("#fakeState").textContent = fake.running
-      ? `运行中 · ${fmt(fake.rate, 1)} 条/秒` : "已停止";
-    $("#fakeToggle").textContent = fake.running ? "停止伪事件流" : "启动伪事件流";
-    $("#sourceChip").textContent = fake.running ? "数据源 模拟" : "数据源 API";
+      ? `运行中 · ${fmt(fake.rate, 1)} 条/秒 · 固定脚本` : "已停止";
+    $("#fakeToggle").textContent = fake.running ? "停止演示" : "启动演示";
+    const demoSelect = $("#demoSelect");
+    if (demoSelect) {
+      demoSelect.disabled = Boolean(fake.running);
+      if (fake.demo) demoSelect.value = fake.demo;
+    }
+    $("#sourceChip").textContent = fake.running ? "数据源 演示脚本" : "数据源 API";
     $("#sourceChip").className = "chip " + (fake.running ? "warn" : "muted");
   }
 
@@ -6217,7 +6682,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     // deck edge lights
     for (let z = -70; z >= -300; z -= 22) {
       for (const side of [-1, 1]) {
-        const x = side * (side > 0 ? 29 : 29) * (1 - Math.max(0, (-z - 260) / 70) * 0.2);
+        const x = side * 29 * (1 - Math.max(0, (-z - 260) / 70) * 0.2);
         const p = vec(x, deckY + 0.08, z);
         line3D(ctx, p, vec(p.x, p.y, p.z - 1), basis, w, h, fov,
           { color: "rgba(140,255,210,.8)", width: 1.4, glow: 5, alpha: 1 });
@@ -6381,7 +6846,12 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     ctx.fillStyle = color;
     ctx.fillText(label, labelX, labelY);
     ctx.restore();
-    state.scene.hits.push({ x: center.x, y: center.y, r: 18, id: other.aircraft_id });
+    state.scene.hits.push({
+      x: center.x, y: center.y,
+      r: Math.max(18, labelW / 2 + 8),
+      id: other.aircraft_id,
+      box: { x0: labelX - 4, y0: labelY - 10, x1: labelX + labelW, y1: labelY + 4 },
+    });
   }
 
   function drawScene() {
@@ -6462,8 +6932,9 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       );
 
       const center = projectPoint(aircraft, basis, w, h, fov, 0.08);
-      if (state.scene.trailId !== entity.aircraft_id) {
-        state.scene.trailId = entity.aircraft_id;
+      const trailKey = `${entity.aircraft_id}:${state.scene.session || 0}`;
+      if (state.scene.trailId !== trailKey) {
+        state.scene.trailId = trailKey;
         state.scene.trail = [];
       }
       const trail = state.scene.trail || (state.scene.trail = []);
@@ -6594,7 +7065,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     const lineup = Number(st.lineup_m) || 0;
     const glide = Number(st.glideslope_error_deg) || 0;
     const approach = entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
-    const scopeKey = approach ? entity.aircraft_id : null;
+    const scopeKey = approach ? `${entity.aircraft_id}:${state.scene.session || 0}` : null;
     if (state.scene.scopeKey !== scopeKey) {
       state.scene.scopeKey = scopeKey;
       state.scene.scopeLast = null;
@@ -6846,7 +7317,11 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
         const rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
-        const hit = state.scene.hits.find((item) => Math.hypot(item.x - x, item.y - y) <= item.r);
+        const hit = state.scene.hits.find((item) => {
+          if (Math.hypot(item.x - x, item.y - y) <= item.r) return true;
+          const b = item.box;
+          return Boolean(b && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+        });
         if (hit) selectEntity(hit.id);
       }
     });
@@ -6872,14 +7347,15 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       const data = await postJSON("/api/ops/fake", {
         action,
         rate: Number($("#fakeRate").value) || 2,
-        seed: 7,
+        demo: ($("#demoSelect") && $("#demoSelect").value) || "recovery_cycle",
       });
       state.fake = data.fake;
+      state.scene.session = (state.scene.session || 0) + 1;
       await refreshEntities();
       await refreshStats();
-      toast(action === "start" ? "伪事件流已启动" : "伪事件流已停止");
+      toast(action === "start" ? "固定演示已启动" : "固定演示已停止");
     } catch (err) {
-      toast("伪事件流：" + err.message);
+      toast("演示：" + err.message);
     } finally {
       button.disabled = false;
     }
@@ -6913,6 +7389,22 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
     }
   }
 
+  async function refreshKeyEvents() {
+    try {
+      const history = await getJSON("/api/ops/events?key_only=1&limit=80");
+      const merged = new Map();
+      for (const event of [...(history.events || []), ...state.events]) {
+        if (event && event.event_id && isKeyEvent(event)) merged.set(event.event_id, event);
+      }
+      state.events = [...merged.values()]
+        .sort((a, b) => String(b.event_time || "").localeCompare(String(a.event_time || "")))
+        .slice(0, 40);
+      renderEvents();
+    } catch (_err) {
+      /* keep existing feed if refresh fails */
+    }
+  }
+
   function connect() {
     const source = new EventSource("/api/ops/stream");
     source.onopen = () => {
@@ -6920,6 +7412,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       $("#sseState").style.color = "var(--green)";
       $("#apiChip").textContent = "API 在线";
       $("#apiChip").className = "chip good";
+      refreshKeyEvents();
     };
     source.onerror = () => {
       $("#sseState").textContent = "重连中";
@@ -6939,7 +7432,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
           renderStats();
         } else if (frame.type === "ops_event") {
           addEvent(frame.event);
-          setTimeout(refreshStats, 800);
+          scheduleStatsRefresh();
         }
       } catch (_err) {
         /* ignore malformed frames */
@@ -7010,7 +7503,12 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
       ]);
       state.entities = entities.entities || [];
       state.opsMode = entities.ops_mode || "auto";
-      state.fake = { running: Boolean(entities.running), rate: state.fake.rate || 0 };
+      state.fake = {
+        running: Boolean(entities.running),
+        rate: state.fake.rate || 0,
+        demo: entities.demo || null,
+        read_only: entities.read_only !== undefined ? Boolean(entities.read_only) : true,
+      };
       state.summary = summary;
       state.pipeline = pipeline;
       state.missions = missions.missions || [];
@@ -7062,7 +7560,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 })();
 ````
 
-## 29. `src/carrier_sim/opsui/index.html`
+## 30. `src/carrier_sim/opsui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -7272,7 +7770,12 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
           <span class="k">SSE</span><b id="sseState">连接中</b>
         </div>
         <div class="pipe-generator">
-          <button class="btn" id="fakeToggle">启动伪事件流</button>
+          <select id="demoSelect" aria-label="演示脚本">
+            <option value="recovery_cycle">演示1 · 常规弹射回收</option>
+            <option value="waveoff_bolter">演示2 · 复飞与逃逸复飞</option>
+            <option value="deck_emergency">演示3 · 甲板异常与弹射中止</option>
+          </select>
+          <button class="btn" id="fakeToggle">启动演示</button>
           <label>速率 <input id="fakeRate" type="number" min="0.2" max="10" step="0.2" value="2"></label>
           <span id="fakeState">已停止</span>
         </div>
@@ -7293,7 +7796,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; ba
 </html>
 ````
 
-## 30. `src/carrier_sim/scenario.py`
+## 31. `src/carrier_sim/scenario.py`
 
 ````python
 """Scenario files: named command timelines for the demo and CUCS layers.
@@ -7312,6 +7815,7 @@ A scenario is a small JSON document::
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -7387,7 +7891,10 @@ def _resolve_path(
 def _require_number(value: Any, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ScenarioError(f"scenario field {field!r} must be a number")
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):
+        raise ScenarioError(f"scenario field {field!r} must be finite")
+    return number
 
 
 def _parse_scenario(raw: Any, source: Path) -> Scenario:
@@ -7478,7 +7985,7 @@ def load_scenario(
     return _parse_scenario(raw, path)
 ````
 
-## 31. `src/carrier_sim/stanag/__init__.py`
+## 32. `src/carrier_sim/stanag/__init__.py`
 
 ````python
 """STANAG-inspired envelope, JSON codec and internal-model adapter.
@@ -7519,7 +8026,7 @@ __all__ = [
 ]
 ````
 
-## 32. `src/carrier_sim/stanag/adapter.py`
+## 33. `src/carrier_sim/stanag/adapter.py`
 
 ````python
 """Adapter between the STANAG envelope and the internal message model.
@@ -7841,7 +8348,7 @@ class StanagAdapter:
             raise AdapterError(f"invalid state payload: {exc}") from exc
 ````
 
-## 33. `src/carrier_sim/stanag/codec.py`
+## 34. `src/carrier_sim/stanag/codec.py`
 
 ````python
 """JSON/UTF-8 codec for the STANAG-inspired envelope.
@@ -7931,7 +8438,7 @@ def decode(data: _BytesLike) -> StanagMessage:
     return message
 ````
 
-## 34. `src/carrier_sim/stanag/constants.py`
+## 35. `src/carrier_sim/stanag/constants.py`
 
 ````python
 """Constants for the STANAG-inspired wire format.
@@ -7960,7 +8467,7 @@ class MessageId(IntEnum):
     VEHICLE_STATE = 300
 ````
 
-## 35. `src/carrier_sim/stanag/messages.py`
+## 36. `src/carrier_sim/stanag/messages.py`
 
 ````python
 """STANAG-inspired envelope header and message objects.
@@ -8119,7 +8626,7 @@ class StanagMessage:
         return cls(header=StanagHeader.from_dict(data["header"]), payload=dict(payload))
 ````
 
-## 36. `src/carrier_sim/transport.py`
+## 37. `src/carrier_sim/transport.py`
 
 ````python
 """Async endpoints used to exchange encoded STANAG datagrams.
@@ -8300,7 +8807,7 @@ async def open_udp_endpoint(
     return protocol
 ````
 
-## 37. `src/carrier_sim/vsm.py`
+## 38. `src/carrier_sim/vsm.py`
 
 ````python
 """Vehicle Specific Module: STANAG decoding, command dispatch and telemetry.
@@ -8409,7 +8916,16 @@ class VsmService:
             )
             return []
 
-        sequence = message.header.sequence
+        header = message.header
+        if (
+            header.cucs_id != self.adapter.cucs_id
+            or header.vsm_id != self.adapter.vsm_id
+            or header.vehicle_id != self.adapter.vehicle_id
+        ):
+            logger.debug("ignoring command addressed to another identity")
+            return []
+
+        sequence = header.sequence
         if sequence <= self._last_command_sequence:
             logger.debug(
                 "dropping duplicate/out-of-order command sequence %s", sequence
@@ -8508,7 +9024,7 @@ class VsmService:
 __all__ = ["VsmService"]
 ````
 
-## 38. `src/carrier_sim/web.py`
+## 39. `src/carrier_sim/web.py`
 
 ````python
 """Local real-time dashboard backend (stdlib HTTP + Server-Sent Events).
@@ -8530,6 +9046,7 @@ import logging
 import queue
 import sys
 import threading
+import math
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8551,7 +9068,8 @@ from .messages import (
     event_to_dict,
     state_to_dict,
 )
-from .ops import FakeEventGenerator, OpsStore, simulate_catapult
+from .ops import OpsStore, simulate_catapult
+from .ops_demos import DEMO_SCRIPTS, ScriptedDemoGenerator, demo_list
 from .scenario import Scenario, ScenarioError, load_scenario
 from .stanag.adapter import StanagAdapter
 
@@ -8672,7 +9190,7 @@ class DashboardApp:
         self._ops_store: OpsStore | None = None
         self._ops_lock = threading.Lock()
         self._fake_lock = threading.RLock()
-        self._fake: FakeEventGenerator | None = None
+        self._fake: ScriptedDemoGenerator | None = None
         self._ops_clients: set[_SseClient] = set()
 
         self._scenario_name = scenario_name
@@ -8745,23 +9263,37 @@ class DashboardApp:
             return {
                 "running": bool(fake and fake.running),
                 "rate": round(fake.rate, 2) if fake else 0.0,
+                "demo": getattr(fake, "demo", None) if fake else None,
+                "read_only": bool(getattr(fake, "read_only", True)) if fake else False,
             }
 
-    def start_fake(self, rate: float = 2.0, seed: int = 7) -> dict[str, Any]:
+    def ops_demos(self) -> dict[str, Any]:
+        active = getattr(self._fake, "demo", None) if self._fake else None
+        return {"demos": demo_list(), "active": active}
+
+    def start_fake(self, rate: float = 2.0, seed: int = 7,
+                   demo: str = "recovery_cycle") -> dict[str, Any]:
         if isinstance(rate, bool) or not isinstance(rate, (int, float)):
             raise WebError("rate must be a number")
+        if not math.isfinite(float(rate)):
+            raise WebError("rate must be finite")
         rate = max(0.1, min(20.0, float(rate)))
         if isinstance(seed, bool):
             raise WebError("seed must be an integer")
+        if isinstance(seed, float) and not math.isfinite(seed):
+            raise WebError("seed must be an integer")
         try:
             seed_int = int(seed)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise WebError("seed must be an integer") from exc
+        demo = str(demo or "recovery_cycle")
+        if demo not in DEMO_SCRIPTS:
+            raise WebError(f"unknown demo {demo!r}")
         with self._fake_lock:
             self.stop_fake()
-            # The store's own subscriber broadcasts committed events; passing an
-            # on_event callback here would emit every frame twice.
-            fake = FakeEventGenerator(self.ops(), seed=seed_int, rate=rate)
+            # Fixed scripted demos: no random event selection. The old random
+            # FakeEventGenerator remains in ops.py for legacy tests only.
+            fake = ScriptedDemoGenerator(self.ops(), demo=demo, rate=rate)
             self._fake = fake
             fake.start()
             return self.fake_status()
@@ -8784,6 +9316,8 @@ class DashboardApp:
             return {
                 "running": True,
                 "ops_mode": "auto" if director.auto_ops else "manual",
+                "demo": getattr(fake, "demo", None),
+                "read_only": bool(getattr(director, "supports_commands", True)) is False,
                 "entities": fake.snapshot_entities(),
             }
         store = self.ops()
@@ -8818,6 +9352,8 @@ class DashboardApp:
         if fake is None or not fake.running:
             raise WebError("fake feed is not running")
         director = fake.director()
+        if not getattr(director, "supports_commands", True):
+            raise WebError("scripted demo is read-only; restart a demo to change scenario")
         if action in {"auto", "manual"}:
             enabled = director.set_auto_ops(action == "auto")
             return {"ops_mode": "auto" if enabled else "manual"}
@@ -8894,7 +9430,7 @@ class DashboardApp:
         truncated = selected[-1].sim_time < result.final_state.sim_time - 1e-9
         acks = result.acks
         if upto is not None:
-            cutoff = float(upto)
+            cutoff = selected[-1].sim_time
             acks = [
                 ack
                 for ack in acks
@@ -9068,9 +9604,10 @@ class DashboardApp:
                 events.extend(state.events)
                 for event in state.events:
                     self._emit_event(event)
-                step_index = self._dispatch_due(
-                    step_index, bridge, scenario, state.sim_time
-                )
+                if state.mode is not Mode.CRASH:
+                    step_index = self._dispatch_due(
+                        step_index, bridge, scenario, state.sim_time
+                    )
                 if state.sim_time >= next_telemetry:
                     self._emit_snapshot(state)
                     while next_telemetry <= state.sim_time:
@@ -9287,6 +9824,9 @@ class _DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/ops/stream":
             self._serve_ops_sse()
             return
+        if path == "/api/ops/demos":
+            self._send_json(200, {"ok": True, **self.app.ops_demos()})
+            return
         if path == "/api/ops/summary":
             self._send_json(200, self.app.ops().summary())
             return
@@ -9404,6 +9944,7 @@ class _DashboardHandler(BaseHTTPRequestHandler):
                     status = self.app.start_fake(
                         rate=payload.get("rate", 2.0),
                         seed=payload.get("seed", 7),
+                        demo=payload.get("demo", "recovery_cycle"),
                     )
                 elif action == "stop":
                     status = self.app.stop_fake()
@@ -9621,7 +10162,7 @@ __all__ = [
 ]
 ````
 
-## 39. `src/carrier_sim/webui/app.js`
+## 40. `src/carrier_sim/webui/app.js`
 
 ````javascript
 /* Carrier Recovery dashboard — vanilla JS, no dependencies.
@@ -10895,7 +11436,7 @@ __all__ = [
 })();
 ````
 
-## 40. `src/carrier_sim/webui/index.html`
+## 41. `src/carrier_sim/webui/index.html`
 
 ````html
 <!DOCTYPE html>
@@ -11075,7 +11616,7 @@ __all__ = [
 </html>
 ````
 
-## 41. `src/carrier_sim/webui/style.css`
+## 42. `src/carrier_sim/webui/style.css`
 
 ````css
 /* Carrier Recovery — Apple-inspired dashboard.
@@ -11817,7 +12358,7 @@ button, select { font: inherit; }
 }
 ````
 
-## 42. `tests/test_bridge.py`
+## 43. `tests/test_bridge.py`
 
 ````python
 """Unit tests for the in-process Bridge.
@@ -12027,7 +12568,7 @@ def test_state_reflects_latest_advance() -> None:
     assert bridge.state.mode is report.mode
 ````
 
-## 43. `tests/test_carrier.py`
+## 44. `tests/test_carrier.py`
 
 ````python
 """Tests for the CarrierOps deck / clearance state machine."""
@@ -12175,7 +12716,7 @@ def test_invalid_inputs(ops: CarrierOps) -> None:
         )
 ````
 
-## 44. `tests/test_e2e.py`
+## 45. `tests/test_e2e.py`
 
 ````python
 """End-to-end tests: VSM + CUCS over in-memory and UDP transports.
@@ -12476,7 +13017,7 @@ def test_telemetry_emitted_per_period_and_events_only_on_first() -> None:
     assert all(state.events == () for state in states[1:])
 ````
 
-## 45. `tests/test_flight.py`
+## 46. `tests/test_flight.py`
 
 ````python
 """Tests for the dry-run flight model and the FlightGear text codec."""
@@ -13019,6 +13560,14 @@ def test_fg_model_request_landing_denied_far() -> None:
     assert [e.type for e in report.events] == [EventType.CLEARANCE_DENIED]
 
 
+def test_fg_model_reset_none_initial_defaults_to_final() -> None:
+    model = FlightGearModel(CFG)
+    model.reset("deck")
+    ack = model.apply_command(cmd(CommandType.RESET, {"initial": None}))
+    assert ack.accepted is True
+    assert model.snapshot().mode is Mode.APPROACH
+
+
 def test_fg_model_go_around_and_step() -> None:
     model = FlightGearModel(CFG)
     model.snapshot()
@@ -13084,7 +13633,7 @@ def test_takeoff_after_arrest_uses_catapult_start_and_end_speed() -> None:
     assert report.airspeed >= CFG.catapult_end_speed - 1e-6
 ````
 
-## 46. `tests/test_ops.py`
+## 47. `tests/test_ops.py`
 
 ````python
 """Tests for the SQLite ops store, rules, catapult model and ops web API."""
@@ -13111,6 +13660,7 @@ from carrier_sim.ops import (
     SortieDirector,
     simulate_catapult,
 )
+from carrier_sim.ops_demos import DEMO_SCRIPTS, ScriptedDemoDirector
 from carrier_sim.web import create_server
 
 
@@ -13642,6 +14192,19 @@ def test_ops_catapult_simulate_endpoint() -> None:
         })
         assert _json(body)["result"]["decision"] == "NO-GO"
 
+        for bad_mode in ("banana", None, 123):
+            status, _, body = _request(port, "POST", "/api/ops/catapult/simulate", {
+                "mode": bad_mode, "weight_lb": 46000, "wod_kt": 27,
+            })
+            assert status == 400
+            assert "error" in _json(body)
+
+
+def test_catapult_unknown_mode_rejected() -> None:
+    for bad_mode in ("hydraulic", "", None):
+        with pytest.raises(ValueError):
+            simulate_catapult(bad_mode, 46000, 27)  # type: ignore[arg-type]
+
 
 def test_ops_fake_generator_start_stop() -> None:
     with running_ops_dashboard() as (port, _app):
@@ -13844,9 +14407,75 @@ def test_events_key_only_filters_non_key_events() -> None:
         status, _, body = _request(port, "GET", "/api/ops/events")
         types = {event["type"] for event in _json(body)["events"]}
         assert {"WAVEOFF", "CHECK_IN"} <= types
+
+
+def test_scripted_demos_are_deterministic_and_cover_public_events() -> None:
+    expected = {
+        "recovery_cycle": {"DECK_MOVE", "CATAPULT_LAUNCH", "ARREST"},
+        "waveoff_bolter": {"WAVEOFF", "BOLTER", "ARREST"},
+        "deck_emergency": {
+            "DECK_FOUL", "CATAPULT_LAUNCH", "MAINT_DISCREPANCY", "CAS_BRIEF",
+        },
+    }
+    for demo, required in expected.items():
+        first = ScriptedDemoDirector(demo)
+        second = ScriptedDemoDirector(demo)
+        count = len(DEMO_SCRIPTS[demo])
+        one = [first.next_event() for _ in range(count)]
+        two = [second.next_event() for _ in range(count)]
+        assert [e["type"] for e in one] == [e["type"] for e in two]
+        assert [e["aircraft_id"] for e in one] == [e["aircraft_id"] for e in two]
+        assert required <= {e["type"] for e in one}
+
+
+def test_ops_demo_api_lists_three_demos_and_starts_selected_demo() -> None:
+    with running_ops_dashboard() as (port, _app):
+        status, _, body = _request(port, "GET", "/api/ops/demos")
+        assert status == 200
+        demos = _json(body)["demos"]
+        assert len(demos) == 3
+        assert {item["id"] for item in demos} == set(DEMO_SCRIPTS)
+
+        status, _, body = _request(
+            port, "POST", "/api/ops/fake",
+            {"action": "start", "rate": 20, "demo": "waveoff_bolter"},
+        )
+        assert status == 200
+        assert _json(body)["fake"]["demo"] == "waveoff_bolter"
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        assert _json(body)["demo"] == "waveoff_bolter"
+        assert _json(body)["read_only"] is True
+        assert _request(port, "POST", "/api/ops/fake", {"action": "stop"})[0] == 200
+
+
+def test_ops_entities_ignores_newest_state_less_event() -> None:
+    with running_ops_dashboard() as (port, _app):
+        first = {
+            "event_id": "evt-state-1",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "payload": {"state": {"phase": "AIRBORNE", "callsign": "VIPER 11"}},
+        }
+        second = {
+            "event_id": "evt-state-2",
+            "type": "WAVEOFF",
+            "source": "LSO",
+            "aircraft_id": "FA18-112",
+            "payload": {"reason": "LINEUP"},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", first)[0] == 202
+        assert _request(port, "POST", "/api/ops/ingest", second)[0] == 202
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        entity = next(e for e in _json(body)["entities"]
+                      if e["aircraft_id"] == "FA18-112")
+        assert entity["phase"] == "AIRBORNE"
+        assert entity["callsign"] == "VIPER 11"
 ````
 
-## 47. `tests/test_pattern.py`
+## 48. `tests/test_pattern.py`
 
 ````python
 """Tests for the CASE I pattern state machine and the LSO groove procedure."""
@@ -14458,7 +15087,7 @@ def test_lso_power_call_uses_fixed_65_reference() -> None:
     )
 ````
 
-## 48. `tests/test_stanag.py`
+## 49. `tests/test_stanag.py`
 
 ````python
 """Tests for the STANAG-inspired envelope, codec and adapter layer."""
@@ -15153,7 +15782,7 @@ def test_parse_rejects_header_identity_mismatch(adapter: StanagAdapter) -> None:
             method(message)
 ````
 
-## 49. `tests/test_web.py`
+## 50. `tests/test_web.py`
 
 ````python
 """Tests for the stdlib HTTP/SSE dashboard backend."""

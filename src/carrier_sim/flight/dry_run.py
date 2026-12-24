@@ -157,8 +157,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd: Optional[float] = None
         self._target_alt = config.pattern_altitude
         self._nav_target: Optional[Tuple[float, float]] = None
-        # guard that stops a wave-off from immediately re-touching down
-        self._deck_touchdown_suppressed = False
         # CASE I pattern / LSO state
         self._pattern: Optional[CaseIPattern] = None
         self._pattern_handoff = False
@@ -186,7 +184,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd = None
         self._target_alt = cfg.pattern_altitude
         self._nav_target = None
-        self._deck_touchdown_suppressed = False
         self._pattern = None
         self._pattern_handoff = False
         self._lso_last_call = ""
@@ -713,9 +710,6 @@ class DryRunFlightModel(FlightModel):
             self._gear_down = False
             self._flaps = 0.0
 
-        if self._deck_touchdown_suppressed and self._altitude > cfg.deck_altitude + 5.0:
-            self._deck_touchdown_suppressed = False
-
     def _handle_touchdown(self) -> None:
         cfg = self.config
         on_deck = (
@@ -774,7 +768,6 @@ class DryRunFlightModel(FlightModel):
         self._heading_cmd = None
         self._nav_target = None
         self._pattern = None
-        self._deck_touchdown_suppressed = True
 
     def _handle_sea_crash(self) -> None:
         self._mode = Mode.CRASH

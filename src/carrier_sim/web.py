@@ -17,6 +17,7 @@ import logging
 import queue
 import sys
 import threading
+import math
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,7 +39,8 @@ from .messages import (
     event_to_dict,
     state_to_dict,
 )
-from .ops import FakeEventGenerator, OpsStore, simulate_catapult
+from .ops import OpsStore, simulate_catapult
+from .ops_demos import DEMO_SCRIPTS, ScriptedDemoGenerator, demo_list
 from .scenario import Scenario, ScenarioError, load_scenario
 from .stanag.adapter import StanagAdapter
 
@@ -159,7 +161,7 @@ class DashboardApp:
         self._ops_store: OpsStore | None = None
         self._ops_lock = threading.Lock()
         self._fake_lock = threading.RLock()
-        self._fake: FakeEventGenerator | None = None
+        self._fake: ScriptedDemoGenerator | None = None
         self._ops_clients: set[_SseClient] = set()
 
         self._scenario_name = scenario_name
@@ -232,23 +234,37 @@ class DashboardApp:
             return {
                 "running": bool(fake and fake.running),
                 "rate": round(fake.rate, 2) if fake else 0.0,
+                "demo": getattr(fake, "demo", None) if fake else None,
+                "read_only": bool(getattr(fake, "read_only", True)) if fake else False,
             }
 
-    def start_fake(self, rate: float = 2.0, seed: int = 7) -> dict[str, Any]:
+    def ops_demos(self) -> dict[str, Any]:
+        active = getattr(self._fake, "demo", None) if self._fake else None
+        return {"demos": demo_list(), "active": active}
+
+    def start_fake(self, rate: float = 2.0, seed: int = 7,
+                   demo: str = "recovery_cycle") -> dict[str, Any]:
         if isinstance(rate, bool) or not isinstance(rate, (int, float)):
             raise WebError("rate must be a number")
+        if not math.isfinite(float(rate)):
+            raise WebError("rate must be finite")
         rate = max(0.1, min(20.0, float(rate)))
         if isinstance(seed, bool):
             raise WebError("seed must be an integer")
+        if isinstance(seed, float) and not math.isfinite(seed):
+            raise WebError("seed must be an integer")
         try:
             seed_int = int(seed)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise WebError("seed must be an integer") from exc
+        demo = str(demo or "recovery_cycle")
+        if demo not in DEMO_SCRIPTS:
+            raise WebError(f"unknown demo {demo!r}")
         with self._fake_lock:
             self.stop_fake()
-            # The store's own subscriber broadcasts committed events; passing an
-            # on_event callback here would emit every frame twice.
-            fake = FakeEventGenerator(self.ops(), seed=seed_int, rate=rate)
+            # Fixed scripted demos: no random event selection. The old random
+            # FakeEventGenerator remains in ops.py for legacy tests only.
+            fake = ScriptedDemoGenerator(self.ops(), demo=demo, rate=rate)
             self._fake = fake
             fake.start()
             return self.fake_status()
@@ -271,6 +287,8 @@ class DashboardApp:
             return {
                 "running": True,
                 "ops_mode": "auto" if director.auto_ops else "manual",
+                "demo": getattr(fake, "demo", None),
+                "read_only": bool(getattr(director, "supports_commands", True)) is False,
                 "entities": fake.snapshot_entities(),
             }
         store = self.ops()
@@ -305,6 +323,8 @@ class DashboardApp:
         if fake is None or not fake.running:
             raise WebError("fake feed is not running")
         director = fake.director()
+        if not getattr(director, "supports_commands", True):
+            raise WebError("scripted demo is read-only; restart a demo to change scenario")
         if action in {"auto", "manual"}:
             enabled = director.set_auto_ops(action == "auto")
             return {"ops_mode": "auto" if enabled else "manual"}
@@ -381,7 +401,7 @@ class DashboardApp:
         truncated = selected[-1].sim_time < result.final_state.sim_time - 1e-9
         acks = result.acks
         if upto is not None:
-            cutoff = float(upto)
+            cutoff = selected[-1].sim_time
             acks = [
                 ack
                 for ack in acks
@@ -555,9 +575,10 @@ class DashboardApp:
                 events.extend(state.events)
                 for event in state.events:
                     self._emit_event(event)
-                step_index = self._dispatch_due(
-                    step_index, bridge, scenario, state.sim_time
-                )
+                if state.mode is not Mode.CRASH:
+                    step_index = self._dispatch_due(
+                        step_index, bridge, scenario, state.sim_time
+                    )
                 if state.sim_time >= next_telemetry:
                     self._emit_snapshot(state)
                     while next_telemetry <= state.sim_time:
@@ -774,6 +795,9 @@ class _DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/ops/stream":
             self._serve_ops_sse()
             return
+        if path == "/api/ops/demos":
+            self._send_json(200, {"ok": True, **self.app.ops_demos()})
+            return
         if path == "/api/ops/summary":
             self._send_json(200, self.app.ops().summary())
             return
@@ -891,6 +915,7 @@ class _DashboardHandler(BaseHTTPRequestHandler):
                     status = self.app.start_fake(
                         rate=payload.get("rate", 2.0),
                         seed=payload.get("seed", 7),
+                        demo=payload.get("demo", "recovery_cycle"),
                     )
                 elif action == "stop":
                     status = self.app.stop_fake()

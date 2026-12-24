@@ -104,7 +104,16 @@ class VsmService:
             )
             return []
 
-        sequence = message.header.sequence
+        header = message.header
+        if (
+            header.cucs_id != self.adapter.cucs_id
+            or header.vsm_id != self.adapter.vsm_id
+            or header.vehicle_id != self.adapter.vehicle_id
+        ):
+            logger.debug("ignoring command addressed to another identity")
+            return []
+
+        sequence = header.sequence
         if sequence <= self._last_command_sequence:
             logger.debug(
                 "dropping duplicate/out-of-order command sequence %s", sequence

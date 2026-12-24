@@ -24,17 +24,17 @@ Web 仪表盘。
   FOV 态势（按战争雷霆机型特征重建 F/A-18E/F、EA-18G、F-35C 线框模型）、右栏
   选中飞机全量数据与事件、底部弹射/回收/数据总线；蒸汽/EMALS 弹射模型、SQLite
   事件仓与 REST/SSE 数据接口
-- **按飞机状态机的完整随机架次**：机库 → 升降调度上甲板 → 依次弹射 → 任务 →
-  报到 → 五边 → 拦阻/复飞/逃逸 → 甲板 → 送回机库；复飞/逃逸后只会重新进近，
-  不会直接弹射
+- **按飞机状态机的完整架次流程**：机库 → 升降调度上甲板 → 依次弹射 → 任务 →
+  报到 → 五边 → 拦阻/复飞/逃逸 → 甲板 → 送回机库；`/ops` 使用固定演示脚本，
+  复飞/逃逸后只会重新进近，不会直接弹射
 - **起降管理**：`托管`（自动从机库升甲板、单弹射位顺序起飞、回收后清空甲板）
   与 `手动`（操作员逐个升甲板/弹射/送机库/许可/复飞）两种模式，带机库、甲板
   待命、进近回收三队列
 - **完整飞机状态遥测**：速度、高度、升降率、AoA、过载、油门、燃油、航向、
   俯仰/坡度、挂载、起落架、襟翼、损伤、许可、拦阻索，持续推送到 HUD 与数据面板
-- **操作员控制权**：接管后可对选中飞机下发许可着舰、复飞或立即弹射，命令直接
-  改变排序状态机的后续流程
-- 5 个确定性场景、391 个 pytest 测试、88% 覆盖率
+- **操作员控制权**：旧版状态机模式下接管后可对选中飞机下发许可着舰、复飞或立即弹射；
+  固定演示为只读回放
+- 5 个确定性场景、396 个 pytest 测试、88% 覆盖率
 - FlightGear/JSBSim 文本协议编解码与实验性适配封装（见
   [docs/flightgear.md](docs/flightgear.md)）
 
@@ -177,14 +177,14 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
   真正改变 `SortieDirector` 的后续流程并写入事件流。
 - **实时流**：`GET /api/ops/stream` 先发 `ops_meta`，之后每条**成功入库**的事件
   发 `ops_event`；前端 EventSource 自动重连。
-- **伪事件生成器**：`POST /api/ops/fake`，`{"action":"start|stop","rate":2}`。
-  它不是独立随机事件，而是 `SortieDirector` 按每架飞机的状态机推进：
-  `机库 → 升甲板 → 弹射 → 任务 → CHECK_IN → BALL_CALL → LSO_CALL → 拦阻/复飞/逃逸
-  →（复飞 → 再进近）→ 甲板 → 送回机库`。托管模式自动保持最多 2 架甲板待命、
-  单弹射位按 6~12 秒间隔顺序起飞；手动模式只响应操作员指令。复飞/逃逸后同一架
-  机只能重新进近，不会直接弹射；弹射 NO-GO、甲板冲突和维修中断也会按因果顺序
-  重排。事件类型包括 `CATAPULT_LAUNCH / CHECK_IN / BALL_CALL / LSO_CALL / WAVEOFF /
-  BOLTER / ARREST / CAS_BRIEF / DECK_FOUL / MAINT_DISCREPANCY / DECK_MOVE / TELEMETRY`。
+- **固定演示脚本**：`/ops` 不再生成随机事件，提供 3 个固定脚本：
+  `recovery_cycle`（机库 → 升甲板 → 弹射 → 报到 → 球叫 → LSO → 拦阻 → 机库）、
+  `waveoff_bolter`（复飞 → 重新进近 → 逃逸 → 再次进近 → 拦阻）、
+  `deck_emergency`（甲板异物 → 弹射 NO-GO → 维修异常 → 重新弹射 → 近距 CAS）。
+  事件类型和顺序参考公开的航母作业/LSO 着舰分级事件类别，不重建具体事故；
+  详见 [docs/DEMO_EVENTS.md](docs/DEMO_EVENTS.md)。接口：
+  `GET /api/ops/demos`，`POST /api/ops/fake {"action":"start|stop","rate":2,"demo":"recovery_cycle"}`。
+  固定演示为只读回放，运行期间 `/api/ops/command` 和前端操作按钮禁用。
 - **弹射模型**：`POST /api/ops/catapult/simulate`，输入蒸汽压力或 EMALS 能量、
   重量、WOD 和 95 m 行程，输出末端速度、峰值 G、GO/NO-GO 与告警。
   **这是演示级简化模型，不是弹射器性能数据。**
@@ -216,7 +216,7 @@ raw JSON event → normalize → enrich → rule pack v3.1 → SQLite → REST/S
   切换；下面三列实时队列：**机库**（每架有“升甲板”）、**甲板待命**（“弹射”/
   “送机库”）、**进近/回收**（“许可”/“复飞”）。下方保留蒸汽/EMALS 弹射参数、
   末端速度/峰值 G/判定和提交按钮。中间是回收/战备聚合，右侧是 API/SQLite/SSE/
-  伪事件流/规则包状态。
+  演示脚本/规则包状态。
 
 只有关键可执行事件（拦阻、复飞、逃逸、弹射、甲板调度、甲板冲突、维修、近距离
 CAS）进入事件流水；`BALL_CALL`/`LSO_CALL`/`CHECK_IN`/`TELEMETRY` 只驱动状态和 HUD。
@@ -266,7 +266,7 @@ VSM 丢弃重复/乱序指令（按 `sequence`）；非法载荷回 ACK `accepte
 .\.venv\Scripts\python.exe -m pytest --cov=carrier_sim --cov-report=term-missing
 ```
 
-当前结果：**391 passed，88% 覆盖率**。覆盖协议编解码/校验、序列处理、飞行
+当前结果：**396 passed，88% 覆盖率**。覆盖协议编解码/校验、序列处理、飞行
 状态机、CASE I 阶段与门限、桥接、内存/UDP 端到端、Web HTTP/SSE/回放，以及
 SQLite 事件仓、规则包、弹射模型、完整架次一致性、机库/甲板队列与托管/手动
 模式、单弹射位顺序起飞、实体快照/操作员指令、遥测状态、`/ops` 静态资源、
@@ -300,7 +300,7 @@ carrier-stanag-sim/
 │   ├── webui/                 原飞行仪表盘（HTML/CSS/JS）
 │   ├── opsui/                 /ops 多实体作业控制台（HTML/CSS/JS）
 │   ├── cli.py / __main__.py   命令行入口
-├── tests/                     8 个测试文件（391 例）
+├── tests/                     8 个测试文件（396 例）
 ├── scenarios/                 5 个 JSON 场景
 │   ├── nominal_landing.json
 │   ├── go_around.json
@@ -392,7 +392,9 @@ RESULT ARRESTED sim_time=190.00 x=95.9 y=-0.2 alt=20.0
 ## 项目文档与协作
 
 - 完整项目说明书（技术栈/架构/每个模块/每个文件）：[docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
-- 全量代码附录（50 个源文件/前端/测试/场景/配置）：[docs/CODE_APPENDIX.md](docs/CODE_APPENDIX.md)
+- 全量代码附录（源文件/前端/测试/场景/配置）：[docs/CODE_APPENDIX.md](docs/CODE_APPENDIX.md)
+- 固定演示与公开事件建模：[docs/DEMO_EVENTS.md](docs/DEMO_EVENTS.md)
+- Vue / FastAPI 开发 Prompt 与审查清单：[docs/VUE_FASTAPI_PROMPTS.md](docs/VUE_FASTAPI_PROMPTS.md)
 - 五人分工、分支与 PR 流程：[docs/TEAM_PLAN.md](docs/TEAM_PLAN.md)
 
 ## 设计参考

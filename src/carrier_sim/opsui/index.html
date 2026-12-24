@@ -205,7 +205,12 @@
           <span class="k">SSE</span><b id="sseState">连接中</b>
         </div>
         <div class="pipe-generator">
-          <button class="btn" id="fakeToggle">启动伪事件流</button>
+          <select id="demoSelect" aria-label="演示脚本">
+            <option value="recovery_cycle">演示1 · 常规弹射回收</option>
+            <option value="waveoff_bolter">演示2 · 复飞与逃逸复飞</option>
+            <option value="deck_emergency">演示3 · 甲板异常与弹射中止</option>
+          </select>
+          <button class="btn" id="fakeToggle">启动演示</button>
           <label>速率 <input id="fakeRate" type="number" min="0.2" max="10" step="0.2" value="2"></label>
           <span id="fakeState">已停止</span>
         </div>

@@ -27,7 +27,7 @@ REASON_DECK_BUSY = "deck busy"
 
 
 def wrap180(angle_deg: float) -> float:
-    """Wrap an angle difference into ``(-180, 180]`` degrees."""
+    """Wrap an angle difference into ``[-180, 180)`` degrees."""
     return (angle_deg + 180.0) % 360.0 - 180.0
 
 

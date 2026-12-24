@@ -155,6 +155,8 @@ def run_demo(
 
     tail = bridge.flush()
     state = tail
+    if tail.events:
+        reports.append(tail)
     for event in tail.events:
         emit(_format_event(event))
         events.append(event)

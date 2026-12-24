@@ -22,6 +22,7 @@ from carrier_sim.ops import (
     SortieDirector,
     simulate_catapult,
 )
+from carrier_sim.ops_demos import DEMO_SCRIPTS, ScriptedDemoDirector
 from carrier_sim.web import create_server
 
 
@@ -553,6 +554,19 @@ def test_ops_catapult_simulate_endpoint() -> None:
         })
         assert _json(body)["result"]["decision"] == "NO-GO"
 
+        for bad_mode in ("banana", None, 123):
+            status, _, body = _request(port, "POST", "/api/ops/catapult/simulate", {
+                "mode": bad_mode, "weight_lb": 46000, "wod_kt": 27,
+            })
+            assert status == 400
+            assert "error" in _json(body)
+
+
+def test_catapult_unknown_mode_rejected() -> None:
+    for bad_mode in ("hydraulic", "", None):
+        with pytest.raises(ValueError):
+            simulate_catapult(bad_mode, 46000, 27)  # type: ignore[arg-type]
+
 
 def test_ops_fake_generator_start_stop() -> None:
     with running_ops_dashboard() as (port, _app):
@@ -755,3 +769,69 @@ def test_events_key_only_filters_non_key_events() -> None:
         status, _, body = _request(port, "GET", "/api/ops/events")
         types = {event["type"] for event in _json(body)["events"]}
         assert {"WAVEOFF", "CHECK_IN"} <= types
+
+
+def test_scripted_demos_are_deterministic_and_cover_public_events() -> None:
+    expected = {
+        "recovery_cycle": {"DECK_MOVE", "CATAPULT_LAUNCH", "ARREST"},
+        "waveoff_bolter": {"WAVEOFF", "BOLTER", "ARREST"},
+        "deck_emergency": {
+            "DECK_FOUL", "CATAPULT_LAUNCH", "MAINT_DISCREPANCY", "CAS_BRIEF",
+        },
+    }
+    for demo, required in expected.items():
+        first = ScriptedDemoDirector(demo)
+        second = ScriptedDemoDirector(demo)
+        count = len(DEMO_SCRIPTS[demo])
+        one = [first.next_event() for _ in range(count)]
+        two = [second.next_event() for _ in range(count)]
+        assert [e["type"] for e in one] == [e["type"] for e in two]
+        assert [e["aircraft_id"] for e in one] == [e["aircraft_id"] for e in two]
+        assert required <= {e["type"] for e in one}
+
+
+def test_ops_demo_api_lists_three_demos_and_starts_selected_demo() -> None:
+    with running_ops_dashboard() as (port, _app):
+        status, _, body = _request(port, "GET", "/api/ops/demos")
+        assert status == 200
+        demos = _json(body)["demos"]
+        assert len(demos) == 3
+        assert {item["id"] for item in demos} == set(DEMO_SCRIPTS)
+
+        status, _, body = _request(
+            port, "POST", "/api/ops/fake",
+            {"action": "start", "rate": 20, "demo": "waveoff_bolter"},
+        )
+        assert status == 200
+        assert _json(body)["fake"]["demo"] == "waveoff_bolter"
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        assert _json(body)["demo"] == "waveoff_bolter"
+        assert _json(body)["read_only"] is True
+        assert _request(port, "POST", "/api/ops/fake", {"action": "stop"})[0] == 200
+
+
+def test_ops_entities_ignores_newest_state_less_event() -> None:
+    with running_ops_dashboard() as (port, _app):
+        first = {
+            "event_id": "evt-state-1",
+            "type": "CHECK_IN",
+            "source": "SIM",
+            "aircraft_id": "FA18-112",
+            "payload": {"state": {"phase": "AIRBORNE", "callsign": "VIPER 11"}},
+        }
+        second = {
+            "event_id": "evt-state-2",
+            "type": "WAVEOFF",
+            "source": "LSO",
+            "aircraft_id": "FA18-112",
+            "payload": {"reason": "LINEUP"},
+        }
+        assert _request(port, "POST", "/api/ops/ingest", first)[0] == 202
+        assert _request(port, "POST", "/api/ops/ingest", second)[0] == 202
+        status, _, body = _request(port, "GET", "/api/ops/entities")
+        assert status == 200
+        entity = next(e for e in _json(body)["entities"]
+                      if e["aircraft_id"] == "FA18-112")
+        assert entity["phase"] == "AIRBORNE"
+        assert entity["callsign"] == "VIPER 11"

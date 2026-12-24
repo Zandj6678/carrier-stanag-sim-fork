@@ -14,6 +14,7 @@ A scenario is a small JSON document::
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -89,7 +90,10 @@ def _resolve_path(
 def _require_number(value: Any, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ScenarioError(f"scenario field {field!r} must be a number")
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):
+        raise ScenarioError(f"scenario field {field!r} must be finite")
+    return number
 
 
 def _parse_scenario(raw: Any, source: Path) -> Scenario:

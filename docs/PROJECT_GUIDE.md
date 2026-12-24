@@ -33,7 +33,7 @@
 | Web 服务 | `ThreadingHTTPServer` + REST + SSE | `/` 飞行仪表盘，`/ops` 多实体控制台 |
 | 前端 | 原生 HTML / CSS / JavaScript / Canvas 2D | 无 CDN、无构建步骤、离线可用 |
 | 3D 渲染 | 自研 Canvas 透视投影 + 画家算法 + 矢量线框 | 航母实体面、飞机线框、目标、FOV 畸变 |
-| 测试 | pytest + pytest-cov | 391 个测试，约 88% 覆盖率 |
+| 测试 | pytest + pytest-cov | 396 个测试，约 88% 覆盖率 |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
 | 工程 | setuptools、venv、Makefile | `pip install -e ".[dev]"` |
 
@@ -79,7 +79,7 @@
 ### /ops 数据流
 
 ```text
-POST /api/ops/ingest 或 FakeEventGenerator
+POST /api/ops/ingest 或固定演示 ScriptedDemoGenerator
         │
         ▼
 OpsStore.ingest：normalize → enrich → rule pack v3.1 → SQLite（幂等）
@@ -88,7 +88,7 @@ OpsStore.ingest：normalize → enrich → rule pack v3.1 → SQLite（幂等）
         └── 查询接口 summary/events/entities/... → 前端
 
 SortieDirector（每架飞机状态机）
-        │  由 FakeEventGenerator 线程驱动
+        │  由 ScriptedDemoGenerator 线程驱动（固定脚本）
         ├── snapshot_entities() → /api/ops/entities（1 秒轮询）
         └── command() → 手动/托管/升甲板/弹射/许可/复飞/送机库
 ```
@@ -121,7 +121,8 @@ SortieDirector（每架飞机状态机）
 | `vsm.py` | 203 | VSM 服务：报文解析、序列去重、Bridge 调用、遥测节拍 |
 | `cucs.py` | 138 | CUCS 客户端：按模拟时间发送场景步骤、收集 ACK/状态 |
 | `cli.py` | 161 | 子命令：`demo` / `vsm` / `cucs` / `web`（含 `--ops-db`） |
-| `ops.py` | 1237 | SQLite 事件仓、规则包、弹射模型、`SortieDirector` 状态机、飞机/机库/甲板队列、指令、伪事件生成器 |
+| `ops.py` | 约 1300 | SQLite 事件仓、规则包、弹射模型、`SortieDirector` 状态机、飞机/机库/甲板队列、指令、旧版伪事件生成器 |
+| `ops_demos.py` | 约 380 | 3 个固定演示脚本与只读 `ScriptedDemoDirector` / `ScriptedDemoGenerator` |
 | `web.py` | 1086 | `DashboardApp` 运行线程、`/` 仪表盘 API/SSE、`/ops` 多实体 API/SSE、静态资源、控制命令 |
 
 ### 4.2 前端 `src/carrier_sim/opsui/`
@@ -140,7 +141,7 @@ SortieDirector（每架飞机状态机）
 | `style.css` | Apple 视觉语言 + 局部 Liquid Glass |
 | `app.js` | 运行控制、俯视航迹 Canvas、下滑道/下沉率图表、事件与报文流 |
 
-### 4.4 测试 `tests/`（391 个）
+### 4.4 测试 `tests/`（396 个）
 
 | 文件 | 数量 | 覆盖重点 |
 |---|---:|---|
@@ -150,7 +151,7 @@ SortieDirector（每架飞机状态机）
 | `test_carrier.py` | 16 | 甲板许可状态机、航向回绕 |
 | `test_bridge.py` | 10 | 时间缩放、分块、事件合并、参数校验 |
 | `test_e2e.py` | 13 | 内存/UDP 端到端、序列去重、非法报文、遥测节拍 |
-| `test_ops.py` | 31 | SQLite/规则/弹射/伪事件/状态机一致性/机库队列/托管手动/指令/SSE |
+| `test_ops.py` | 31 | SQLite/规则/弹射/固定演示/状态机一致性/机库队列/托管手动/指令/SSE |
 | `test_web.py` | 14 | HTTP API、静态资源、暂停恢复、SSE、回放 |
 
 ### 4.5 场景与配置
@@ -364,7 +365,8 @@ HANGAR ──DECK_MOVE(up)──► DECK_READY ──LAUNCH──► AIRBORNE
 | GET | `/api/ops/pipeline` | 规则包、各表行数 |
 | GET | `/api/ops/stream` | SSE：`ops_meta` / `ops_event` |
 | POST | `/api/ops/ingest` | 原始事件入库，202 |
-| POST | `/api/ops/fake` | 启停伪事件生成器 |
+| GET | `/api/ops/demos` | 3 个固定演示脚本列表 |
+| POST | `/api/ops/fake` | 启停固定演示（`demo` 选择脚本；只读） |
 | POST | `/api/ops/catapult/simulate` | 弹射参数仿真 |
 | POST | `/api/ops/command` | auto/manual/to_deck/to_hangar/launch/clear/waveoff |
 
@@ -372,7 +374,7 @@ HANGAR ──DECK_MOVE(up)──► DECK_READY ──LAUNCH──► AIRBORNE
 
 ## 7. 测试与质量
 
-- 391 个 pytest 用例，覆盖协议、飞行、CASE I、桥接、端到端、Web、Ops、CDO。
+- 396 个 pytest 用例，覆盖协议、飞行、CASE I、桥接、端到端、Web、Ops、CDO。
 - 约 88% 行覆盖率。
 - 回归重点：
   - 复飞/逃逸后禁止直接弹射

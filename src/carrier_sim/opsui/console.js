@@ -86,7 +86,7 @@
     summary: null,
     pipeline: null,
     missions: [],
-    fake: { running: false, rate: 0 },
+    fake: { running: false, rate: 0, demo: null, read_only: true },
     opsMode: "auto",
     lso: {},
     mode: "steam",
@@ -95,6 +95,9 @@
     refreshing: false,
     entityTimer: 0,
     statsTimer: 0,
+    statsDebounce: 0,
+    statsRefreshing: false,
+    statsSeq: 0,
     scene: {
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1,
       yaw: 0.0, pitch: 0.08, distance: 1.0,
@@ -297,13 +300,20 @@
         const id = fresh.aircraft_id;
         const sseSeen = (state.entityRevs || {})[id] || 0;
         const sseBefore = revBefore[id] || 0;
-        if (sseSeen > sseBefore && previous.has(id)) return previous.get(id);
+        if (sseSeen > sseBefore && previous.has(id)) {
+          const prev = previous.get(id);
+          return { ...fresh, phase: prev.phase, state: prev.state, action: prev.action };
+        }
         return fresh;
       });
       state.opsMode = data.ops_mode || state.opsMode || "auto";
+      // Preserve demo/read_only: the entities endpoint only carries them in
+      // some shapes, and dropping them flickers the command buttons every poll.
       state.fake = {
+        ...state.fake,
         running: Boolean(data.running),
-        rate: state.fake.rate || 0,
+        ...(data.read_only !== undefined ? { read_only: Boolean(data.read_only) } : {}),
+        ...(data.demo !== undefined ? { demo: data.demo } : {}),
       };
       chooseDefaultEntity();
       renderEntities();
@@ -362,7 +372,8 @@
       ? zh(LSO_ZH, state.lso[state.selectedId]) : "—";
     $("#clearanceText").textContent = zh(CLEARANCE_ZH, st.clearance);
 
-    const controllable = state.authority === "control" && entity;
+    const canOperate = Boolean(state.fake.running && !state.fake.read_only);
+    const controllable = state.authority === "control" && entity && canOperate;
     const commandApproach = entity
       && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
     const deck = entity && phaseGroup(entity.phase) === "deck";
@@ -425,7 +436,10 @@
     setCount("#hangarCount", hangar.length);
     setCount("#deckCount", deck.length);
     setCount("#airCount", air.length);
-    const can = state.authority === "control";
+    const can = state.authority === "control" && state.fake.running && !state.fake.read_only;
+    for (const button of $$("#opsModeSeg button")) {
+      button.disabled = !can;
+    }
     const row = (entity, buttons) => {
       const st = entity.state || {};
       const btns = buttons.map(([cmd, text, cls, disabled]) => (
@@ -542,6 +556,11 @@
         || (event.type === "WAVEOFF" || event.type === "BOLTER" ? "GO_AROUND" : event.phase)
         || entity.phase;
       state.entityRevs[event.aircraft_id] = (state.entityRevs[event.aircraft_id] || 0) + 1;
+      if (event.type === "WAVEOFF" || event.type === "BOLTER") entity.action = "BALL";
+      else if (event.type === "ARREST") entity.action = "CLEAR_DECK";
+      else if (event.type === "DECK_MOVE") {
+        entity.action = (event.payload && event.payload.direction === "down") ? "HANGAR" : "DECK_READY";
+      } else if (event.type === "CATAPULT_LAUNCH") entity.action = "CHECK_IN";
       if (event.aircraft_id === state.selectedId) renderSelected();
       renderEntities();
     }
@@ -559,19 +578,35 @@
   }
 
   // ------------------------------------------------------------------- stats
+  function scheduleStatsRefresh() {
+    // Debounce handle only: the 2.5 s polling interval lives on
+    // state.statsTimer and must not be clobbered here.
+    if (state.statsDebounce) return;
+    state.statsDebounce = setTimeout(() => {
+      state.statsDebounce = 0;
+      refreshStats();
+    }, 800);
+  }
+
   async function refreshStats() {
+    if (state.statsRefreshing) return;
+    state.statsRefreshing = true;
+    const token = ++state.statsSeq;
     try {
       const [summary, pipeline, missions] = await Promise.all([
         getJSON("/api/ops/summary"),
         getJSON("/api/ops/pipeline"),
         getJSON("/api/ops/missions"),
       ]);
+      if (token !== state.statsSeq) return;
       state.summary = summary;
       state.pipeline = pipeline;
       state.missions = missions.missions || [];
       renderStats();
     } catch (_err) {
       /* API chip already reflects connectivity */
+    } finally {
+      state.statsRefreshing = false;
     }
   }
 
@@ -621,9 +656,14 @@
 
     const fake = state.fake || {};
     $("#fakeState").textContent = fake.running
-      ? `运行中 · ${fmt(fake.rate, 1)} 条/秒` : "已停止";
-    $("#fakeToggle").textContent = fake.running ? "停止伪事件流" : "启动伪事件流";
-    $("#sourceChip").textContent = fake.running ? "数据源 模拟" : "数据源 API";
+      ? `运行中 · ${fmt(fake.rate, 1)} 条/秒 · 固定脚本` : "已停止";
+    $("#fakeToggle").textContent = fake.running ? "停止演示" : "启动演示";
+    const demoSelect = $("#demoSelect");
+    if (demoSelect) {
+      demoSelect.disabled = Boolean(fake.running);
+      if (fake.demo) demoSelect.value = fake.demo;
+    }
+    $("#sourceChip").textContent = fake.running ? "数据源 演示脚本" : "数据源 API";
     $("#sourceChip").className = "chip " + (fake.running ? "warn" : "muted");
   }
 
@@ -1234,7 +1274,7 @@
     // deck edge lights
     for (let z = -70; z >= -300; z -= 22) {
       for (const side of [-1, 1]) {
-        const x = side * (side > 0 ? 29 : 29) * (1 - Math.max(0, (-z - 260) / 70) * 0.2);
+        const x = side * 29 * (1 - Math.max(0, (-z - 260) / 70) * 0.2);
         const p = vec(x, deckY + 0.08, z);
         line3D(ctx, p, vec(p.x, p.y, p.z - 1), basis, w, h, fov,
           { color: "rgba(140,255,210,.8)", width: 1.4, glow: 5, alpha: 1 });
@@ -1398,7 +1438,12 @@
     ctx.fillStyle = color;
     ctx.fillText(label, labelX, labelY);
     ctx.restore();
-    state.scene.hits.push({ x: center.x, y: center.y, r: 18, id: other.aircraft_id });
+    state.scene.hits.push({
+      x: center.x, y: center.y,
+      r: Math.max(18, labelW / 2 + 8),
+      id: other.aircraft_id,
+      box: { x0: labelX - 4, y0: labelY - 10, x1: labelX + labelW, y1: labelY + 4 },
+    });
   }
 
   function drawScene() {
@@ -1479,8 +1524,9 @@
       );
 
       const center = projectPoint(aircraft, basis, w, h, fov, 0.08);
-      if (state.scene.trailId !== entity.aircraft_id) {
-        state.scene.trailId = entity.aircraft_id;
+      const trailKey = `${entity.aircraft_id}:${state.scene.session || 0}`;
+      if (state.scene.trailId !== trailKey) {
+        state.scene.trailId = trailKey;
         state.scene.trail = [];
       }
       const trail = state.scene.trail || (state.scene.trail = []);
@@ -1611,7 +1657,7 @@
     const lineup = Number(st.lineup_m) || 0;
     const glide = Number(st.glideslope_error_deg) || 0;
     const approach = entity && ["FINAL", "APPROACH", "GROOVE"].includes(entity.phase);
-    const scopeKey = approach ? entity.aircraft_id : null;
+    const scopeKey = approach ? `${entity.aircraft_id}:${state.scene.session || 0}` : null;
     if (state.scene.scopeKey !== scopeKey) {
       state.scene.scopeKey = scopeKey;
       state.scene.scopeLast = null;
@@ -1863,7 +1909,11 @@
         const rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
-        const hit = state.scene.hits.find((item) => Math.hypot(item.x - x, item.y - y) <= item.r);
+        const hit = state.scene.hits.find((item) => {
+          if (Math.hypot(item.x - x, item.y - y) <= item.r) return true;
+          const b = item.box;
+          return Boolean(b && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+        });
         if (hit) selectEntity(hit.id);
       }
     });
@@ -1889,14 +1939,15 @@
       const data = await postJSON("/api/ops/fake", {
         action,
         rate: Number($("#fakeRate").value) || 2,
-        seed: 7,
+        demo: ($("#demoSelect") && $("#demoSelect").value) || "recovery_cycle",
       });
       state.fake = data.fake;
+      state.scene.session = (state.scene.session || 0) + 1;
       await refreshEntities();
       await refreshStats();
-      toast(action === "start" ? "伪事件流已启动" : "伪事件流已停止");
+      toast(action === "start" ? "固定演示已启动" : "固定演示已停止");
     } catch (err) {
-      toast("伪事件流：" + err.message);
+      toast("演示：" + err.message);
     } finally {
       button.disabled = false;
     }
@@ -1930,6 +1981,22 @@
     }
   }
 
+  async function refreshKeyEvents() {
+    try {
+      const history = await getJSON("/api/ops/events?key_only=1&limit=80");
+      const merged = new Map();
+      for (const event of [...(history.events || []), ...state.events]) {
+        if (event && event.event_id && isKeyEvent(event)) merged.set(event.event_id, event);
+      }
+      state.events = [...merged.values()]
+        .sort((a, b) => String(b.event_time || "").localeCompare(String(a.event_time || "")))
+        .slice(0, 40);
+      renderEvents();
+    } catch (_err) {
+      /* keep existing feed if refresh fails */
+    }
+  }
+
   function connect() {
     const source = new EventSource("/api/ops/stream");
     source.onopen = () => {
@@ -1937,6 +2004,7 @@
       $("#sseState").style.color = "var(--green)";
       $("#apiChip").textContent = "API 在线";
       $("#apiChip").className = "chip good";
+      refreshKeyEvents();
     };
     source.onerror = () => {
       $("#sseState").textContent = "重连中";
@@ -1956,7 +2024,7 @@
           renderStats();
         } else if (frame.type === "ops_event") {
           addEvent(frame.event);
-          setTimeout(refreshStats, 800);
+          scheduleStatsRefresh();
         }
       } catch (_err) {
         /* ignore malformed frames */
@@ -2027,7 +2095,12 @@
       ]);
       state.entities = entities.entities || [];
       state.opsMode = entities.ops_mode || "auto";
-      state.fake = { running: Boolean(entities.running), rate: state.fake.rate || 0 };
+      state.fake = {
+        running: Boolean(entities.running),
+        rate: state.fake.rate || 0,
+        demo: entities.demo || null,
+        read_only: entities.read_only !== undefined ? Boolean(entities.read_only) : true,
+      };
       state.summary = summary;
       state.pipeline = pipeline;
       state.missions = missions.missions || [];
