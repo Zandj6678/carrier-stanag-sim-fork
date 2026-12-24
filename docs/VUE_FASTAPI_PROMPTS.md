@@ -7,9 +7,10 @@
 - 仓库（私有）：<https://github.com/johnleebatecoder/carrier-stanag-sim>
 - 两位同学已被邀请，请先在 GitHub 接受协作者邀请；如仍看不到仓库，联系组长确认邀请状态。
 - 不要基于旧分支开发。先 clone 或 `git checkout main && git pull --ff-only origin main && git fetch origin`，再从最新 `origin/main` 创建自己的功能分支：
-  - `xun666-777`：`git checkout -b feature/web-api origin/main`
-  - `Zandj6678`：`git checkout -b feature/ops-ui origin/main`
-  - 若远端分支已存在，先 checkout 该分支并合并/变基最新 `origin/main`，不要重复 `-b`。
+  - 已核实远端 `feature/web-api` 和 `feature/ops-ui` **均已存在但停在旧提交 `a5a7a4b`**，不要 `checkout -b` 重名，也不要只在该分支上 `git pull`。
+  - `xun666-777`：依次执行 `git fetch origin`、`git checkout feature/web-api`、`git merge --ff-only origin/main`（若已有个人新提交导致非 ff，改用 `git merge origin/main`）
+  - `Zandj6678`：依次执行 `git fetch origin`、`git checkout feature/ops-ui`、`git merge --ff-only origin/main`（同上）
+  - 同步后先用 `git log --oneline -5` 确认包含最新 `main` 提交再写代码。
 - 当前功能基线：`475bce0`（固定演示与逻辑审计修复），README 同步提交 `2c1f883`，CI 添加提交 `07b7c22`（`.github/workflows/ci.yml` 已入库）。开工前务必 pull 最新 `main`。
 - 当前基线测试：396 个 pytest 用例全部通过（约 88% 覆盖率），`node --check` 通过。
 - 共同红线：核心接口路径、状态码、字段与 SSE 语义不变；3 个固定演示只读逻辑保留；

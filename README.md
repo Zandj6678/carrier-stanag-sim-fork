@@ -390,20 +390,32 @@ carrier-stanag-sim/
 
 ### 两人开工步骤（务必先同步最新 main）
 
+> **已核实远端分支现状**：远端 `feature/web-api` 和 `feature/ops-ui` 已存在，
+> 但都停在旧提交 `a5a7a4b`。只执行 `git checkout feature/... && git pull`
+> 会拉到旧代码，**不够**；必须额外合并最新 `origin/main`。
+
+**`xun666-777`（FastAPI）在自己 clone 中执行：**
+
 ```powershell
-git clone https://github.com/johnleebatecoder/carrier-stanag-sim.git
+git clone https://github.com/johnleebatecoder/carrier-stanag-sim.git   # 已 clone 则跳过
 cd carrier-stanag-sim
+git fetch origin
 git checkout main
 git pull --ff-only origin main
-
-# xun666-777：FastAPI（若本地/远端分支已存在则改为 checkout 后 merge/rebase 最新 main）
-git checkout -b feature/web-api origin/main
+git checkout feature/web-api
+git merge --ff-only origin/main   # 若本地已有自己的未推送提交导致非 ff，改用普通 git merge origin/main
 # 开发、测试、push 分支、提 PR
+```
 
-# Zandj6678：Vue（在自己 clone 中执行，不要在上面同一个工作目录直接切）
+**`Zandj6678`（Vue）在自己 clone 中执行：**
+
+```powershell
+git fetch origin
 git checkout main
 git pull --ff-only origin main
-git checkout -b feature/ops-ui origin/main
+git checkout feature/ops-ui
+git merge --ff-only origin/main   # 若已有自己的分支提交导致非 ff，改用普通 git merge origin/main
+# 开发、npm run build / pytest、push 分支、提 PR
 ```
 
 - 把 `docs/VUE_FASTAPI_PROMPTS.md` 中对应 Prompt 分别发给两人，不要基于旧分支开发。

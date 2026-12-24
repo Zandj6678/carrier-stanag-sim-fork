@@ -93,28 +93,32 @@ git checkout main
 git pull --ff-only origin main
 ```
 
-**`xun666-777` 从最新 `origin/main` 建分支：**
+**远端分支现状（已用 `git ls-remote` 核实）**：`feature/web-api` 与
+`feature/ops-ui` 都已在远端存在，但指向旧提交 `a5a7a4b`。
+因此**不要**只 `git checkout feature/... && git pull`——那只是把旧分支更新到旧远端分支。
+必须 fetch 后显式合并 `origin/main`。
+
+**`xun666-777` 同步现有 `feature/web-api` 到最新 main：**
 
 ```powershell
+git fetch origin
 git checkout main
 git pull --ff-only origin main
-git fetch origin
-# 若远端还没有 feature/web-api：
-git checkout -b feature/web-api origin/main
-# 若分支已存在，则不要重复 -b，改用：
-# git checkout feature/web-api; git merge --ff-only origin/main（或先确认后 rebase）
+git checkout feature/web-api
+# 当前分支在 a5a7a4b 时可直接快进到最新 main；若之后已有个人新提交导致不能 ff，再改用 git merge origin/main
+git merge --ff-only origin/main
+git log --oneline -5    # 确认包含最新 main 的文档/CI/固定演示提交
 ```
 
-**`Zandj6678` 从最新 `origin/main` 建分支：**
+**`Zandj6678` 同步现有 `feature/ops-ui` 到最新 main：**
 
 ```powershell
+git fetch origin
 git checkout main
 git pull --ff-only origin main
-git fetch origin
-# 若远端还没有 feature/ops-ui：
-git checkout -b feature/ops-ui origin/main
-# 若分支已存在：
-# git checkout feature/ops-ui; git merge --ff-only origin/main（或先确认后 rebase）
+git checkout feature/ops-ui
+git merge --ff-only origin/main   # 若已有个人新提交导致不能 ff，改用 git merge origin/main
+git log --oneline -5
 ```
 
 日常开发提交：
